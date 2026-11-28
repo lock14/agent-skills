@@ -8,3 +8,4 @@ subject_capitalized = true
 subject_not_punctuated = true
 no_wip = true
 merge_commit = true
+ignore_author_re = "(dependabot|renovate)"
