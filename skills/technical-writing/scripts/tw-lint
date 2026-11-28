@@ -1,0 +1,453 @@
+#!/usr/bin/env bash
+# Read-only orchestrator for deterministic technical writing verification.
+# Wraps off-the-shelf linters: markdownlint-cli2, vale, lychee, and committed.
+
+set -euo pipefail
+
+resolve_self_dir() {
+  local src="${BASH_SOURCE[0]}"
+  while [ -L "$src" ]; do
+    local dir
+    dir="$(cd -P "$(dirname "$src")" && pwd)"
+    src="$(readlink "$src")"
+    [[ "$src" != /* ]] && src="$dir/$src"
+  done
+  cd -P "$(dirname "$src")" && pwd
+}
+
+SCRIPT_DIR="$(resolve_self_dir)"
+SKILL_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+ASSETS_DIR="$SKILL_DIR/assets"
+MD_ASSETS_DIR="$ASSETS_DIR/markdownlint"
+HELPER_CJS="$MD_ASSETS_DIR/tw-helper.cjs"
+VALE_ASSETS_DIR="$ASSETS_DIR/vale"
+LYCHEE_CONFIG="$ASSETS_DIR/lychee/lychee.toml"
+COMMITTED_CONFIG="$ASSETS_DIR/committed/committed.toml"
+
+MISE_INSTALLS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/mise/installs"
+for tool_name in vale lychee committed node shellcheck actionlint; do
+  for sub_dir in "latest/bin" "latest/.mise-bins" "latest"; do
+    cand_dir="$MISE_INSTALLS_DIR/$tool_name/$sub_dir"
+    if [ -x "$cand_dir/$tool_name" ]; then
+      export PATH="$cand_dir:$PATH"
+      break
+    fi
+  done
+done
+for extra_bin in "${XDG_DATA_HOME:-$HOME/.local/share}/mise/shims" "$HOME/.local/bin"; do
+  if [ -d "$extra_bin" ] && [[ ":$PATH:" != *":$extra_bin:"* ]]; then
+    export PATH="$extra_bin:$PATH"
+  fi
+done
+
+usage() {
+  cat <<'EOF'
+Usage:
+  tw-lint [docs] [paths...] [options]
+  tw-lint commit [revspec | --file <path> | --stdin]
+  tw-lint pr [--title <title>] [--body-file <path> | --stdin]
+  tw-lint setup [--force]
+  tw-lint doctor
+
+Subcommands:
+  docs       Lint Markdown files, llms.txt, and .github YAML templates (default)
+  commit     Validate Git commit messages against Chris Beams' 50/72 imperative rules
+  pr         Validate pull request title and Markdown body description
+  setup      Install npm AST dependencies and sync the offline Vale Google style package
+  doctor     Verify required CLI binaries and offline style assets
+
+Options for 'docs':
+  --config <path>   Explicit .tw-lint.yaml project override file
+  --vocab <path>    Extra newline-delimited proper-noun vocabulary file (repeatable)
+  --exclude <glob>  Glob pattern to skip during directory discovery (repeatable)
+  --strict          Report suggestion- and warning-level Vale prose heuristics
+  -h, --help        Show this help text
+EOF
+}
+
+require_bin() {
+  local bin_name="$1"
+  if ! command -v "$bin_name" >/dev/null 2>&1; then
+    echo "error: required binary '$bin_name' not found on PATH (run '$SCRIPT_DIR/tw-lint setup' or install via mise)" >&2
+    return 1
+  fi
+}
+
+mdlint_bin() {
+  local local_bin="$MD_ASSETS_DIR/node_modules/.bin/markdownlint-cli2"
+  if [ -x "$local_bin" ]; then
+    printf '%s\n' "$local_bin"
+    return 0
+  fi
+  if command -v markdownlint-cli2 >/dev/null 2>&1; then
+    command -v markdownlint-cli2
+    return 0
+  fi
+  echo "error: markdownlint-cli2 not installed in $MD_ASSETS_DIR (run '$SCRIPT_DIR/tw-lint setup')" >&2
+  return 1
+}
+
+run_helper() {
+  NODE_PATH="$MD_ASSETS_DIR/node_modules" node "$HELPER_CJS" "$@"
+}
+
+cmd_setup() {
+  local force="false"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --force) force="true"; shift ;;
+      -h|--help) usage; return 0 ;;
+      *) echo "error: unknown setup option '$1'" >&2; return 1 ;;
+    esac
+  done
+
+  if command -v mise >/dev/null 2>&1 && [ -f "$ASSETS_DIR/mise.toml" ]; then
+    MISE_CONFIG_FILE="$ASSETS_DIR/mise.toml" mise trust "$ASSETS_DIR/mise.toml" >/dev/null 2>&1 || true
+    MISE_CONFIG_FILE="$ASSETS_DIR/mise.toml" mise install -y >/dev/null 2>&1 || true
+  fi
+
+  for bin in node npm vale lychee committed; do
+    require_bin "$bin"
+  done
+
+  if [ "$force" = "true" ] || [ ! -x "$MD_ASSETS_DIR/node_modules/.bin/markdownlint-cli2" ]; then
+    echo "Installing markdownlint-cli2, yaml, and ajv in $MD_ASSETS_DIR..."
+    if [ -f "$MD_ASSETS_DIR/package-lock.json" ]; then
+      npm --prefix "$MD_ASSETS_DIR" ci --no-audit --no-fund --silent
+    else
+      npm --prefix "$MD_ASSETS_DIR" install --no-audit --no-fund --silent
+    fi
+  fi
+
+  if [ "$force" = "true" ] || [ ! -d "$VALE_ASSETS_DIR/styles/Google" ]; then
+    echo "Syncing Vale Google style package into $VALE_ASSETS_DIR/styles..."
+    vale --config "$VALE_ASSETS_DIR/.vale.ini" sync
+  fi
+
+  echo "tw-lint setup complete."
+}
+
+cmd_doctor() {
+  local status=0
+  for bin in node vale lychee committed; do
+    if command -v "$bin" >/dev/null 2>&1; then
+      echo "ok: $bin ($(command -v "$bin"))"
+    else
+      echo "missing: $bin" >&2
+      status=1
+    fi
+  done
+  if mdlint_bin >/dev/null 2>&1; then
+    echo "ok: markdownlint-cli2 ($(mdlint_bin))"
+  else
+    status=1
+  fi
+  if [ -d "$VALE_ASSETS_DIR/styles/Google" ]; then
+    echo "ok: Vale Google style cached at $VALE_ASSETS_DIR/styles/Google"
+  else
+    echo "missing: Vale Google style cache (run 'tw-lint setup')" >&2
+    status=1
+  fi
+  return "$status"
+}
+
+cmd_docs() {
+  local config_file=""
+  local strict="false"
+  local -a extra_vocabs=()
+  local -a cli_excludes=()
+  local -a targets=()
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --config)
+        [ $# -ge 2 ] || { echo "error: --config requires a file path" >&2; return 1; }
+        config_file="$2"
+        shift 2
+        ;;
+      --vocab)
+        [ $# -ge 2 ] || { echo "error: --vocab requires a file path" >&2; return 1; }
+        extra_vocabs+=("$2")
+        shift 2
+        ;;
+      --exclude)
+        [ $# -ge 2 ] || { echo "error: --exclude requires a glob pattern" >&2; return 1; }
+        cli_excludes+=("$2")
+        shift 2
+        ;;
+      --strict)
+        strict="true"
+        shift
+        ;;
+      -h|--help)
+        usage
+        return 0
+        ;;
+      --)
+        shift
+        while [ $# -gt 0 ]; do targets+=("$1"); shift; done
+        ;;
+      -*)
+        echo "error: unknown docs option '$1'" >&2
+        return 1
+        ;;
+      *)
+        targets+=("$1")
+        shift
+        ;;
+    esac
+  done
+
+  [ "${#targets[@]}" -eq 0 ] && targets=(".")
+
+  for bin in node vale lychee; do
+    require_bin "$bin"
+  done
+  local mdlint
+  mdlint="$(mdlint_bin)"
+  if [ ! -d "$VALE_ASSETS_DIR/styles/Google" ]; then
+    echo "error: Vale Google style package missing; run '$SCRIPT_DIR/tw-lint setup' first" >&2
+    return 1
+  fi
+
+  local tmp_dir
+  tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/tw-lint.XXXXXX")"
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp_dir'" EXIT
+
+  if [ -z "$config_file" ] && [ "${#targets[@]}" -eq 1 ] && [ -d "${targets[0]}" ]; then
+    for candidate in "${targets[0]}/.tw-lint.yaml" "${targets[0]}/.tw-lint.yml"; do
+      if [ -f "$candidate" ]; then
+        config_file="$candidate"
+        break
+      fi
+    done
+  fi
+
+  local excludes_json targets_json discovery_json="$tmp_dir/discovery.json"
+  excludes_json="$(run_helper json-array "${cli_excludes[@]+"${cli_excludes[@]}"}")"
+  targets_json="$(run_helper json-array "${targets[@]}")"
+  run_helper discover "$config_file" "$excludes_json" "$targets_json" "$discovery_json"
+
+  local overall_rc=0
+
+  local -a struct_errs=()
+  while IFS= read -r line; do
+    [ -n "$line" ] && struct_errs+=("$line")
+  done < <(run_helper print-field "$discovery_json" structuralErrors)
+  if [ "${#struct_errs[@]}" -gt 0 ]; then
+    printf '%s\n' "${struct_errs[@]}" >&2
+    overall_rc=1
+  fi
+
+  local -a md_files=()
+  while IFS= read -r line; do
+    [ -n "$line" ] && md_files+=("$line")
+  done < <(run_helper print-field "$discovery_json" mdFiles)
+
+  local -a raw_files=()
+  while IFS= read -r line; do
+    [ -n "$line" ] && raw_files+=("$line")
+  done < <(run_helper print-field "$discovery_json" rawFiles)
+
+  for rf in "${raw_files[@]+"${raw_files[@]}"}"; do
+    run_helper check-raw-file "$rf" "$rf" || overall_rc=1
+  done
+  for mf in "${md_files[@]+"${md_files[@]}"}"; do
+    run_helper check-raw-file "$mf" "$mf" || overall_rc=1
+  done
+
+  if [ "${#md_files[@]}" -eq 0 ]; then
+    return "$overall_rc"
+  fi
+
+  local vale_tmp="$tmp_dir/vale"
+  mkdir -p "$vale_tmp/styles/config/vocabularies/Merged"
+  ln -s "$VALE_ASSETS_DIR/styles/Google" "$vale_tmp/styles/Google"
+
+  cat "$VALE_ASSETS_DIR/styles/config/vocabularies/Base/accept.txt" > "$vale_tmp/styles/config/vocabularies/Merged/accept.txt"
+  if [ -f "$VALE_ASSETS_DIR/styles/config/vocabularies/Base/reject.txt" ]; then
+    cat "$VALE_ASSETS_DIR/styles/config/vocabularies/Base/reject.txt" > "$vale_tmp/styles/config/vocabularies/Merged/reject.txt"
+  else
+    : > "$vale_tmp/styles/config/vocabularies/Merged/reject.txt"
+  fi
+
+  local extra_vocab_words_file="$tmp_dir/extra_vocab.txt"
+  : > "$extra_vocab_words_file"
+  for vf in "${extra_vocabs[@]+"${extra_vocabs[@]}"}"; do
+    if [ ! -f "$vf" ]; then
+      echo "error: --vocab file '$vf' does not exist" >&2
+      return 1
+    fi
+    cat "$vf" >> "$extra_vocab_words_file"
+    printf '\n' >> "$extra_vocab_words_file"
+  done
+
+  local min_level="error"
+  [ "$strict" = "true" ] && min_level="suggestion"
+
+  local run_json="$tmp_dir/run.json"
+  run_helper prepare-run "$discovery_json" "$VALE_ASSETS_DIR/.vale.ini" "$VALE_ASSETS_DIR" "$vale_tmp" "$min_level" "$extra_vocab_words_file" "$run_json"
+
+  local -a vale_targets=()
+  while IFS= read -r line; do
+    [ -n "$line" ] && vale_targets+=("$line")
+  done < <(run_helper print-field "$run_json" valeTargets)
+
+  local md_overrides md_bold_col md_verbatim
+  md_overrides="$(run_helper print-field "$run_json" mdOverrides)"
+  md_bold_col="$(run_helper print-field "$run_json" allowBoldFirstCol)"
+  md_verbatim="$(run_helper print-field "$run_json" verbatimPrefixes)"
+
+  if ! TW_LINT_MD_OVERRIDES="$md_overrides" \
+       TW_LINT_ALLOW_BOLD_FIRST_COL="$md_bold_col" \
+       TW_LINT_VERBATIM_PREFIXES="$md_verbatim" \
+       "$mdlint" --config "$MD_ASSETS_DIR/.markdownlint-cli2.cjs" --no-globs "${md_files[@]}"; then
+    overall_rc=1
+  fi
+
+  local vale_out=""
+  local vale_rc=0
+  vale_out="$(vale --config "$vale_tmp/.vale.ini" --output=line "${vale_targets[@]}" 2>&1)" || vale_rc=$?
+  if [ "$vale_rc" -ne 0 ] || [ -n "$vale_out" ]; then
+    run_helper remap-vale "$run_json" "$vale_out"
+    [ "$vale_rc" -ne 0 ] && overall_rc=1
+  fi
+
+  if ! lychee --config "$LYCHEE_CONFIG" --offline --include-fragments=anchor-only --no-ignore --hidden --no-progress "${md_files[@]}"; then
+    overall_rc=1
+  fi
+
+  return "$overall_rc"
+}
+
+cmd_commit() {
+  require_bin node
+  require_bin committed
+  local mode="rev"
+  local file_arg=""
+  local rev_arg="HEAD"
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --stdin) mode="stdin"; shift ;;
+      --file)
+        [ $# -ge 2 ] || { echo "error: --file requires a path" >&2; return 1; }
+        mode="file"
+        file_arg="$2"
+        shift 2
+        ;;
+      -h|--help) usage; return 0 ;;
+      -*) echo "error: unknown commit option '$1'" >&2; return 1 ;;
+      *) rev_arg="$1"; shift ;;
+    esac
+  done
+
+  local rc=0
+  if [ "$mode" = "stdin" ]; then
+    local msg
+    msg="$(cat)"
+    run_helper check-raw-text "<commit-stdin>" "$msg" || rc=1
+    committed --config "$COMMITTED_CONFIG" --commit-file - <<< "$msg" || rc=1
+  elif [ "$mode" = "file" ]; then
+    [ -f "$file_arg" ] || { echo "error: commit file '$file_arg' not found" >&2; return 1; }
+    run_helper check-raw-file "$file_arg" "$file_arg" || rc=1
+    committed --config "$COMMITTED_CONFIG" --commit-file "$file_arg" || rc=1
+  else
+    local log_body
+    log_body="$(git log --format='%H %B' "$rev_arg" 2>/dev/null || true)"
+    if [ -n "$log_body" ]; then
+      run_helper check-raw-text "git-log($rev_arg)" "$log_body" || rc=1
+    fi
+    committed --config "$COMMITTED_CONFIG" "$rev_arg" || rc=1
+  fi
+  return "$rc"
+}
+
+cmd_pr() {
+  require_bin node
+  local title=""
+  local body_mode="none"
+  local body_file=""
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --title)
+        [ $# -ge 2 ] || { echo "error: --title requires a string" >&2; return 1; }
+        title="$2"
+        shift 2
+        ;;
+      --body-file)
+        [ $# -ge 2 ] || { echo "error: --body-file requires a path" >&2; return 1; }
+        body_mode="file"
+        body_file="$2"
+        shift 2
+        ;;
+      --stdin)
+        body_mode="stdin"
+        shift
+        ;;
+      -h|--help) usage; return 0 ;;
+      *) echo "error: unknown pr option '$1'" >&2; return 1 ;;
+    esac
+  done
+
+  local tmp_dir
+  tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/tw-pr.XXXXXX")"
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp_dir'" EXIT
+
+  local rc=0
+
+  if [ -n "$title" ]; then
+    require_bin committed
+    run_helper check-raw-text "<pr-title>" "$title" || rc=1
+    local pr_commit_cfg="$tmp_dir/pr-committed.toml"
+    sed 's/^subject_length = .*/subject_length = 72/' "$COMMITTED_CONFIG" > "$pr_commit_cfg"
+    committed --config "$pr_commit_cfg" --commit-file - <<< "$title" || rc=1
+  fi
+
+  local pr_md=""
+  if [ "$body_mode" = "stdin" ]; then
+    pr_md="$tmp_dir/PULL_REQUEST.md"
+    cat > "$pr_md"
+  elif [ "$body_mode" = "file" ]; then
+    [ -f "$body_file" ] || { echo "error: PR body file '$body_file' not found" >&2; return 1; }
+    pr_md="$tmp_dir/PULL_REQUEST.md"
+    cp "$body_file" "$pr_md"
+  fi
+
+  if [ -n "$pr_md" ]; then
+    if ! grep -Eq '^## Summary\s*$' "$pr_md"; then
+      echo "${body_file:-<pr-body>}:1: [tw-pr-structure] missing required '## Summary' section" >&2
+      rc=1
+    fi
+    if ! grep -Eq '^## Verification\s*$' "$pr_md"; then
+      echo "${body_file:-<pr-body>}:1: [tw-pr-structure] missing required '## Verification' section" >&2
+      rc=1
+    fi
+    local pr_cfg="$tmp_dir/pr-lint.yaml"
+    cat > "$pr_cfg" <<'EOF'
+markdownlint:
+  MD041: false
+EOF
+    cmd_docs --config "$pr_cfg" "$pr_md" || rc=1
+  fi
+
+  return "$rc"
+}
+
+main() {
+  local sub="${1:-docs}"
+  case "$sub" in
+    docs) shift; cmd_docs "$@" ;;
+    commit) shift; cmd_commit "$@" ;;
+    pr) shift; cmd_pr "$@" ;;
+    setup) shift; cmd_setup "$@" ;;
+    doctor) shift; cmd_doctor "$@" ;;
+    -h|--help|help) usage ;;
+    *) cmd_docs "$@" ;;
+  esac
+}
+
+main "$@"

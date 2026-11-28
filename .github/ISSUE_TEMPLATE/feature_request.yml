@@ -1,0 +1,47 @@
+name: Feature request
+description: Propose a new reusable Agent Skill, deterministic lint rule, or installer enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Feature category
+      options:
+        - "New Agent Skill (skills/<skill-name>/)"
+        - "Enhancement to technical-writing skill or references"
+        - "New deterministic lint check (Vale, markdownlint-cli2, lychee, committed)"
+        - "Installer CLI (bin/skills) or CI workflow improvement"
+        - "Other"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or workflow gap
+      description: Concrete agent failure mode, hallucination pattern, or repetitive manual workflow this proposal solves.
+      placeholder: Describe the workflow problem before proposing syntax or flags...
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed skill or verification design
+      description: |
+        Describe the proposed skill scope, conditional reference structure, and off-the-shelf deterministic tools used to verify outputs.
+      placeholder: |
+        Skill or rule name: ...
+        Off-the-shelf verification tool: ...
+        Expected agent workflow: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Alternative tools, existing community skills, or workarounds evaluated.
+    validations:
+      required: false

@@ -1,0 +1,10 @@
+extends: existence
+message: "Avoid slash connector '%s' in prose; write 'or' or 'and' instead."
+level: error
+nonword: true
+scope:
+  - paragraph
+  - heading
+  - list
+tokens:
+  - '(?<![/\w.-])(?!(?i:i/o|ci/cd|tcp/ip|ssl/tls|http/1\.1|http/2|http/3|os/2|n/a|s/mime|utf-8)\b)[A-Za-z]{2,}/[A-Za-z]{2,}(?![/\w.-])'

@@ -1,0 +1,7 @@
+# sample
+
+> Minimal sample CLI fixture for technical-writing tests.
+
+## Overview
+
+Validates `llms.txt` hygiene checks with `$HOME/.config/sample`.

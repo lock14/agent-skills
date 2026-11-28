@@ -1,0 +1,11 @@
+{
+  "name": "technical-writing-markdownlint-assets",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Off-the-shelf CommonMark/GFM AST and JSON Schema dependencies for technical-writing skill",
+  "dependencies": {
+    "ajv": "^8.18.0",
+    "markdownlint-cli2": "^0.22.0",
+    "yaml": "^2.8.0"
+  }
+}

@@ -1,0 +1,10 @@
+# Chris Beams' 7 Rules of a Great Git Commit Message (non-conventional)
+style = "none"
+subject_length = 50
+hard_subject_length = 72
+line_length = 72
+imperative_subject = true
+subject_capitalized = true
+subject_not_punctuated = true
+no_wip = true
+merge_commit = true

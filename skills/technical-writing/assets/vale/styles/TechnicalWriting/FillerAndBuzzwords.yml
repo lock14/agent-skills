@@ -1,0 +1,13 @@
+extends: existence
+message: "Omit marketing buzzword or conversational preamble '%s'; state concrete runtime behavior directly."
+level: error
+ignorecase: true
+tokens:
+  - effortlessly
+  - seamlessly
+  - 'blazing(?:ly)? fast'
+  - 'note that\b'
+  - 'it is worth (?:mentioning|noting)'
+  - "it's worth (?:mentioning|noting)"
+  - 'in this section we'
+  - 'delve into'

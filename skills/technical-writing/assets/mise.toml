@@ -1,0 +1,7 @@
+# Bundled Mise toolchain manifest for portable technical-writing skill installations
+
+[tools]
+committed = "latest"
+lychee = "latest"
+node = "lts"
+vale = "latest"

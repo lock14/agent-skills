@@ -1,0 +1,13 @@
+extends: existence
+message: "Avoid Latin abbreviation or symbolic prose connector '%s'; write plain words ('and more', 'versus', 'that is', 'and')."
+level: error
+nonword: true
+scope:
+  - paragraph
+  - heading
+  - list
+tokens:
+  - '(?<![A-Za-z0-9_])(?i:etc\.|vs\.|cf\.)(?![A-Za-z0-9_])'
+  - '(?<![A-Za-z0-9_.])vs(?![A-Za-z0-9_.])'
+  - '\s&\s'
+  - '\s\+\s'

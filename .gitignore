@@ -1,0 +1,5 @@
+skills/*/assets/**/node_modules/
+skills/*/assets/vale/styles/Google/
+skills/*/assets/vale/styles/.vale-config/
+*.bak.*
+.DS_Store

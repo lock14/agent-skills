@@ -1,0 +1,7 @@
+extends: existence
+message: "Avoid parenthetical aside '%s'; state important details as normal sentences or callout blocks."
+level: error
+ignorecase: true
+nonword: true
+tokens:
+  - '\((?:note|tip|alternatively)\b[^)]*\)'

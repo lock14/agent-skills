@@ -1,0 +1,91 @@
+# agent-skills
+
+> Reusable, cross-project AI coding agent skills (`agentskills.io`) and off-the-shelf deterministic verification
+> tooling for Antigravity, Claude Code, Codex, Cursor, and Gemini CLI.
+
+## Overview
+
+`github.com/lock14/agent-skills` packages portable Agent Skills inside `skills/<skill-name>/` alongside the `bin/skills`
+cross-agent installer. Each skill pairs progressive-disclosure Markdown instructions (`SKILL.md` and `references/`)
+with PWD-independent, zero-mutation verification scripts powered by off-the-shelf tools (`vale`, `markdownlint-cli2`,
+`lychee`, `committed`, `shellcheck`, and `actionlint`).
+
+## Quick start
+
+```bash
+# Provision mise tools, npm AST dependencies, and offline Vale styles
+make setup
+
+# List available skills in skills/*/
+./bin/skills list
+
+# Install all skills (or a specific skill) into ~/.gemini/config/skills or ~/.agents/skills
+./bin/skills install antigravity
+./bin/skills install agents --skill technical-writing
+
+# Lint Markdown documentation, llms.txt, and .github YAML files in any repository
+./skills/technical-writing/scripts/tw-lint docs /path/to/repo
+```
+
+## CLI command tree
+
+- `./bin/skills list`: Lists all available skills in `skills/*/` with their frontmatter descriptions.
+- `./bin/skills show <skill-name>`: Prints `skills/<skill-name>/SKILL.md` to `stdout`.
+- `./bin/skills install [agent]`: Hydrates skill assets and installs all skills (`--all`, default) or selected skills
+  (`--skill <name[,name...]>`) into `agents` (`~/.agents/skills`), `antigravity` (`~/.gemini/config/skills`), `claude`
+  (`~/.claude/skills`), `codex` (`~/.codex/skills`), `cursor` (`~/.cursor/skills`), `gemini` (`~/.gemini/skills`), or
+  `--dir <path>`. Supports `--force` (retaining up to 3 `.bak.<timestamp>` backups) and `--link` (symbolic links).
+- `./bin/skills uninstall [agent]`: Removes installed skill directories and `.bak.*` backups from the selected target.
+- `./skills/technical-writing/scripts/tw-lint [docs] [paths...]`: Runs raw path and emoji hygiene, `markdownlint-cli2`
+  CommonMark/GFM AST and JSON Schema checks, `vale` (`Google` + `TechnicalWriting` prose rules), and offline `lychee`
+  relative path and `#anchor` slug checks without mutating the skill folder or target repository.
+- `./skills/technical-writing/scripts/tw-lint commit [revspec | --file <path> | --stdin]`: Enforces Chris Beams' 50/72
+  imperative commit rules via `committed` plus personal-path and emoji hygiene.
+- `./skills/technical-writing/scripts/tw-lint pr [--title <str>] [--body-file <path> | --stdin]`: Validates imperative
+  pull request titles (`<= 72` chars), `## Summary` and `## Verification` sections, and PR body prose.
+- `./skills/technical-writing/scripts/tw-lint setup [--force]`: Installs `markdownlint-cli2`, `yaml`, and `ajv` and
+  syncs the offline Vale `Google` style package.
+- `./skills/technical-writing/scripts/tw-lint doctor`: Verifies binary availability and offline style caches.
+
+## CLI flags and environment variables
+
+- `bin/skills` flags: `--skill <list>`, `--all`, `--dir <path>`, `--force`, `--link`, `-h` / `--help`.
+- `tw-lint docs` flags: `--config <path>` (explicit `.tw-lint.yaml`), `--vocab <path>` (repeatable proper-noun list),
+  `--exclude <glob>` (repeatable path exclusion), `--strict` (reports suggestion- and warning-level Vale heuristics).
+- Environment variables: Standard OS path variables (`HOME`, `XDG_DATA_HOME`, `TMPDIR`) plus internal `tw-lint` child
+  overrides (`TW_LINT_MD_OVERRIDES`, `TW_LINT_ALLOW_BOLD_FIRST_COL`, `TW_LINT_VERBATIM_PREFIXES`).
+
+## Architecture and modular layout
+
+- `bin/skills`: Multi-skill discovery, viewer, atomic copy/backup installer, symlink installer, and uninstaller.
+- `skills/technical-writing/`:
+  - `SKILL.md`: Concise (`112`-line) playbook defining Author, Audit, and Commit and PR modes, skill precedence over
+    generic language doc skills, and conditional 1-level reference triggers.
+  - `references/style-guide.md`: Diátaxis + 4-tier Explanation flow, Dual Representation, Non-Accretion, information
+    density, and Google + Butterick typography rules.
+  - `references/surfaces.md`: Audience and structural rules for `README.md`, `CONTRIBUTING.md`, `AGENTS.md`,
+    `.agents/rules/*.md`, `SKILL.md`, `llms.txt`, PRs, issues, comments, and Chris Beams commits.
+  - `references/overrides-and-sync.md`: Optional `.tw-lint.yaml` schema, `[OVERRIDE]` and `[WAIVE]` verbatim quote
+    conventions, and code-to-doc parity separation.
+  - `scripts/tw-lint` and `assets/`: Off-the-shelf `vale`, `markdownlint-cli2` (`ast-typography-and-blocks.cjs` + `ajv`
+    schemas), `lychee`, and `committed` configurations.
+- `tests/`: `run_tests.sh` plus `fixtures/valid/`, `fixtures/valid-messages/`, and `fixtures/invalid/`.
+- `.github/`: `workflows/ci.yml` (`lint`, Linux/macOS `test` matrix, `ci-gatekeeper`), `workflows/security.yml`
+  (`npm-audit` and `CodeQL`), `dependabot.yml`, `PULL_REQUEST_TEMPLATE.md`, and `ISSUE_TEMPLATE/*.yml`.
+
+## Key design invariants
+
+- **Strict `agentskills.io` compliance**: Distributable skills live exclusively under `skills/<skill-name>/` with zero
+  in-skill `README.md` files, `< 500`-line `SKILL.md` entrypoints, and 1-level-deep `references/` links.
+- **Zero custom parsers**: All Markdown, YAML, prose, link, commit, shell, and workflow checks use off-the-shelf AST
+  and static-analysis tools.
+- **Zero-mutation lint runs**: Merged vocabularies and shadow files are confined to `${TMPDIR:-/tmp}/tw-lint.XXXXXX`
+  and cleaned up via `trap`.
+- **Path and workflow hygiene**: Zero personal user paths in tracked files, bounded `.bak.<timestamp>` backups on
+  `--force` installs, and `env:` binding for untrusted GitHub event fields in `.github/workflows/*.yml`.
+
+## References
+
+- Repository: https://github.com/lock14/agent-skills
+- Issues: https://github.com/lock14/agent-skills/issues
+- Agent Skills specification: https://agentskills.io

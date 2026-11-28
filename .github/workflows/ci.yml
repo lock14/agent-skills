@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint and Static Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Mise toolchain
+        uses: jdx/mise-action@v5
+        with:
+          install: true
+
+      - name: Hydrate skill assets
+        run: make setup
+
+      - name: Run shellcheck, actionlint, and documentation lints
+        run: make lint
+
+      - name: Validate pull request commit messages
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: ./skills/technical-writing/scripts/tw-lint commit "${BASE_SHA}..${HEAD_SHA}"
+
+  test:
+    name: Test and Installer Matrix (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Mise toolchain
+        uses: jdx/mise-action@v5
+        with:
+          install: true
+
+      - name: Hydrate skill assets
+        shell: bash
+        run: make setup
+
+      - name: Run automated test suite
+        shell: bash
+        run: make test
+
+      - name: Verify global install and uninstall lifecycle
+        shell: bash
+        run: |
+          ./bin/skills list
+          make install AGENT=agents
+          make install AGENT=antigravity
+          test -f "$HOME/.agents/skills/technical-writing/SKILL.md"
+          test -f "$HOME/.gemini/config/skills/technical-writing/SKILL.md"
+          make uninstall AGENT=agents
+          make uninstall AGENT=antigravity
+          test ! -e "$HOME/.agents/skills/technical-writing"
+          test ! -e "$HOME/.gemini/config/skills/technical-writing"
+
+  # CI Gatekeeper Aggregator Job
+  # Acts as the single required status check for branch protection rules.
+  ci-gatekeeper:
+    name: CI Gatekeeper
+    runs-on: ubuntu-latest
+    needs:
+      - lint
+      - test
+    if: always()
+    steps:
+      - name: Evaluate upstream job statuses
+        env:
+          LINT_RESULT: ${{ needs.lint.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          echo "Evaluating CI pipeline job results:"
+          echo "Lint:        ${LINT_RESULT}"
+          echo "Test Matrix: ${TEST_RESULT}"
+
+          if [ "${LINT_RESULT}" != "success" ] || [ "${TEST_RESULT}" != "success" ]; then
+            echo "CI Gatekeeper failed: one or more upstream checks did not succeed."
+            exit 1
+          fi
+
+          echo "All required CI checks passed."

@@ -1,0 +1,9 @@
+# Mise toolchain for deterministic skill and repository verification
+
+[tools]
+actionlint = "latest"
+committed = "latest"
+lychee = "latest"
+node = "lts"
+shellcheck = "latest"
+vale = "latest"

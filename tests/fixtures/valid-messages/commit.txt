@@ -1,0 +1,4 @@
+Add offline fragment verification to doc linter
+
+Validate local Markdown relative paths and GitHub heading slugs offline
+so broken anchors fail fast during local verification and CI.

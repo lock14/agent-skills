@@ -1,0 +1,68 @@
+name: Bug report
+description: Report a false positive, false negative, installer defect, or broken workflow in agent-skills
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected component
+      description: Subsystem experiencing the issue.
+      options:
+        - "CLI: bin/skills (discovery, install, uninstall)"
+        - "Skill: technical-writing (SKILL.md and references)"
+        - "Linter: tw-lint (markdownlint-cli2, vale, lychee, committed)"
+        - "CI or repository automation (.github/workflows)"
+        - "Other"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and agent environment
+      description: Operating system, shell, and AI coding agent (such as Ubuntu 24.04 amd64 with Antigravity or macOS arm64 with Claude Code).
+      placeholder: Linux x86_64, Bash 5.2, Antigravity
+    validations:
+      required: true
+
+  - type: input
+    id: revision
+    attributes:
+      label: Commit SHA or version
+      description: Output of `git rev-parse --short HEAD` in agent-skills.
+      placeholder: commit a1b2c3d
+    validations:
+      required: false
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Numbered commands or minimal Markdown input reproducing the issue.
+      placeholder: |
+        1. Run `make setup`
+        2. Execute `./skills/technical-writing/scripts/tw-lint docs sample.md`
+        3. Observe unexpected output
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Deterministic exit code and diagnostic output expected.
+      placeholder: Describe what should happen...
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and terminal output
+      description: Exact terminal output, linter diagnostics, or error messages.
+      render: shell
+      placeholder: |
+        Paste terminal output or error logs here...
+    validations:
+      required: true

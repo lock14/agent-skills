@@ -1,0 +1,9 @@
+extends: existence
+message: "Never commit hardcoded personal path '%s'; use $HOME, XDG variables, or standard placeholders."
+level: error
+ignorecase: true
+nonword: true
+tokens:
+  - '/home/[a-z0-9_-]+'
+  - '/Users/[a-z0-9_-]+'
+  - 'C:(?:\\+|/)Users(?:\\+|/)[a-z0-9_-]+'

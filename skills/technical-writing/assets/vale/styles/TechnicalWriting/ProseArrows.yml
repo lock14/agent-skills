@@ -1,0 +1,17 @@
+extends: existence
+message: "Replace ASCII or LaTeX arrow '%s' with a plain verb ('maps to', 'resolves to', 'takes precedence over')."
+level: error
+nonword: true
+scope:
+  - paragraph
+  - heading
+  - list
+  - table
+tokens:
+  - '<->'
+  - '->'
+  - '<-'
+  - '=>'
+  - '\\rightarrow'
+  - '\\leftrightarrow'
+  - '\$\\to\$'

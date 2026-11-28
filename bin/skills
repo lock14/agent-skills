@@ -1,0 +1,379 @@
+#!/usr/bin/env bash
+# Discover, inspect, install, and uninstall portable Agent Skills from skills/*/.
+
+set -euo pipefail
+
+resolve_self_dir() {
+  local src="${BASH_SOURCE[0]}"
+  while [ -L "$src" ]; do
+    local dir
+    dir="$(cd -P "$(dirname "$src")" && pwd)"
+    src="$(readlink "$src")"
+    [[ "$src" != /* ]] && src="$dir/$src"
+  done
+  cd -P "$(dirname "$src")" && pwd
+}
+
+BIN_DIR="$(resolve_self_dir)"
+REPO_DIR="$(cd "$BIN_DIR/.." && pwd)"
+SKILLS_SRC_ROOT="$REPO_DIR/skills"
+MAX_BACKUPS=3
+
+for extra_bin in "${XDG_DATA_HOME:-$HOME/.local/share}/mise/installs/node/latest/bin" \
+                 "${XDG_DATA_HOME:-$HOME/.local/share}/mise/shims" \
+                 "$HOME/.local/bin"; do
+  if [ -d "$extra_bin" ] && [[ ":$PATH:" != *":$extra_bin:"* ]]; then
+    export PATH="$extra_bin:$PATH"
+  fi
+done
+
+usage() {
+  cat <<'EOF'
+Usage:
+  skills list
+  skills show <skill-name>
+  skills install [agent] [--skill <name[,name...]> | --all] [--dir <path>] [--force] [--link]
+  skills uninstall [agent] [--skill <name[,name...]> | --all] [--dir <path>]
+
+Subcommands:
+  list       List available skills in skills/*/ with descriptions
+  show       Print skills/<skill-name>/SKILL.md to stdout
+  install    Install all or selected skills into an AI agent skills directory
+  uninstall  Remove installed skills and backup directories from an agent target
+
+Agents:
+  agents       ~/.agents/skills (default)
+  antigravity  ~/.gemini/config/skills
+  claude       ~/.claude/skills
+  codex        ~/.codex/skills
+  cursor       ~/.cursor/skills
+  gemini       ~/.gemini/skills
+
+Options:
+  --skill <list>  Comma-separated skill names to install or uninstall (repeatable)
+  --all           Operate on all skills in skills/*/ (default when --skill is omitted)
+  --dir <path>    Explicit target skills root directory (installs <path>/<skill-name>)
+  --force         Overwrite existing skill directories (retaining up to 3 .bak.<timestamp> backups)
+  --link          Install each skill as a symbolic link to skills/<skill-name>
+  -h, --help      Show this help text
+EOF
+}
+
+discover_all_skills() {
+  local d
+  for d in "$SKILLS_SRC_ROOT"/*; do
+    [ -d "$d" ] && [ -f "$d/SKILL.md" ] && basename "$d"
+  done
+}
+
+resolve_selected_skills() {
+  local -a raw_specs=("$@")
+  if [ "${#raw_specs[@]}" -eq 0 ]; then
+    discover_all_skills
+    return 0
+  fi
+
+  local -a resolved=()
+  local spec item
+  for spec in "${raw_specs[@]}"; do
+    IFS=',' read -r -a parts <<< "$spec"
+    for item in "${parts[@]}"; do
+      item="${item#"${item%%[![:space:]]*}"}"
+      item="${item%"${item##*[![:space:]]}"}"
+      [ -z "$item" ] && continue
+      if [ ! -f "$SKILLS_SRC_ROOT/$item/SKILL.md" ]; then
+        echo "error: unknown skill '$item' (run 'skills list' to view available skills)" >&2
+        return 1
+      fi
+      local seen="false"
+      local existing
+      for existing in "${resolved[@]+"${resolved[@]}"}"; do
+        if [ "$existing" = "$item" ]; then
+          seen="true"
+          break
+        fi
+      done
+      [ "$seen" = "false" ] && resolved+=("$item")
+    done
+  done
+
+  if [ "${#resolved[@]}" -eq 0 ]; then
+    echo "error: no valid skills specified" >&2
+    return 1
+  fi
+  printf '%s\n' "${resolved[@]}"
+}
+
+resolve_dest_root() {
+  local agent_arg="$1"
+  local custom_dir="$2"
+
+  if [ -n "$custom_dir" ]; then
+    if [ -n "$agent_arg" ]; then
+      echo "error: cannot combine agent target '$agent_arg' with --dir" >&2
+      return 1
+    fi
+    printf '%s\n' "${custom_dir%/}"
+    return 0
+  fi
+
+  local target="${agent_arg:-agents}"
+  local home_dir="${HOME:-}"
+  if [ -z "$home_dir" ]; then
+    echo "error: HOME is not set (pass --dir <path> explicitly)" >&2
+    return 1
+  fi
+
+  case "$target" in
+    agents) printf '%s/.agents/skills\n' "$home_dir" ;;
+    antigravity) printf '%s/.gemini/config/skills\n' "$home_dir" ;;
+    claude) printf '%s/.claude/skills\n' "$home_dir" ;;
+    codex) printf '%s/.codex/skills\n' "$home_dir" ;;
+    cursor) printf '%s/.cursor/skills\n' "$home_dir" ;;
+    gemini) printf '%s/.gemini/skills\n' "$home_dir" ;;
+    *)
+      echo "error: unknown agent target '$target' (choose agents, antigravity, claude, codex, cursor, gemini, or pass --dir)" >&2
+      return 1
+      ;;
+  esac
+}
+
+prune_backups() {
+  local dest="$1"
+  local -a backups=()
+  local b
+  for b in "${dest}.bak."*; do
+    [ -e "$b" ] || [ -L "$b" ] || continue
+    backups+=("$b")
+  done
+  local count="${#backups[@]}"
+  if [ "$count" -gt "$MAX_BACKUPS" ]; then
+    local remove_count=$((count - MAX_BACKUPS))
+    local i
+    for ((i = 0; i < remove_count; i++)); do
+      rm -rf "${backups[$i]}"
+    done
+  fi
+}
+
+hydrate_skill_assets() {
+  local skill_name="$1"
+  local src_dir="$SKILLS_SRC_ROOT/$skill_name"
+  if [ -x "$src_dir/scripts/tw-lint" ]; then
+    "$src_dir/scripts/tw-lint" setup >/dev/null
+  elif [ -x "$src_dir/scripts/setup" ]; then
+    "$src_dir/scripts/setup" >/dev/null
+  fi
+}
+
+extract_description() {
+  local skill_md="$1"
+  awk '
+    NR == 1 && $0 == "---" { in_fm = 1; next }
+    in_fm && $0 == "---" { exit }
+    in_fm && /^description:/ {
+      sub(/^description:[[:space:]]*(>-|>|\|)?[[:space:]]*/, "", $0)
+      if (length($0) > 0) {
+        gsub(/^["'\'']|["'\'']$/, "", $0)
+        desc = $0
+      }
+      in_desc = 1
+      next
+    }
+    in_fm && in_desc {
+      if ($0 ~ /^[a-zA-Z0-9_-]+:/) { exit }
+      sub(/^[[:space:]]+/, "", $0)
+      if (length($0) > 0) {
+        desc = (length(desc) > 0 ? desc " " $0 : $0)
+      }
+    }
+    END { print desc }
+  ' "$skill_md"
+}
+
+cmd_list() {
+  local -a all_skills=()
+  local s
+  while IFS= read -r s; do
+    [ -n "$s" ] && all_skills+=("$s")
+  done < <(discover_all_skills)
+
+  if [ "${#all_skills[@]}" -eq 0 ]; then
+    echo "No skills found in $SKILLS_SRC_ROOT"
+    return 0
+  fi
+
+  for s in "${all_skills[@]}"; do
+    local desc
+    desc="$(extract_description "$SKILLS_SRC_ROOT/$s/SKILL.md")"
+    printf '%-22s %s\n' "$s" "$desc"
+  done
+}
+
+cmd_show() {
+  if [ $# -ne 1 ]; then
+    echo "error: 'skills show' requires exactly one <skill-name>" >&2
+    return 1
+  fi
+  local name="$1"
+  local md_path="$SKILLS_SRC_ROOT/$name/SKILL.md"
+  if [ ! -f "$md_path" ]; then
+    echo "error: unknown skill '$name' (run 'skills list' to view available skills)" >&2
+    return 1
+  fi
+  cat "$md_path"
+}
+
+cmd_install() {
+  local agent_arg=""
+  local custom_dir=""
+  local force="false"
+  local link_mode="false"
+  local explicit_all="false"
+  local -a skill_specs=()
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dir)
+        [ $# -ge 2 ] || { echo "error: --dir requires a directory path" >&2; return 1; }
+        custom_dir="$2"
+        shift 2
+        ;;
+      --skill)
+        [ $# -ge 2 ] || { echo "error: --skill requires a skill name or comma-separated list" >&2; return 1; }
+        skill_specs+=("$2")
+        shift 2
+        ;;
+      --all) explicit_all="true"; shift ;;
+      --force) force="true"; shift ;;
+      --link) link_mode="true"; shift ;;
+      -h|--help) usage; return 0 ;;
+      -*) echo "error: unknown install option '$1'" >&2; return 1 ;;
+      *)
+        if [ -n "$agent_arg" ]; then
+          echo "error: unexpected extra argument '$1'" >&2
+          return 1
+        fi
+        agent_arg="$1"
+        shift
+        ;;
+    esac
+  done
+
+  if [ "$explicit_all" = "true" ] && [ "${#skill_specs[@]}" -gt 0 ]; then
+    echo "error: cannot combine --all with --skill" >&2
+    return 1
+  fi
+
+  local -a selected=()
+  local s
+  while IFS= read -r s; do
+    [ -n "$s" ] && selected+=("$s")
+  done < <(resolve_selected_skills "${skill_specs[@]+"${skill_specs[@]}"}")
+
+  local dest_root
+  dest_root="$(resolve_dest_root "$agent_arg" "$custom_dir")"
+  mkdir -p "$dest_root"
+
+  for s in "${selected[@]}"; do
+    hydrate_skill_assets "$s"
+    local src_dir="$SKILLS_SRC_ROOT/$s"
+    local dest_dir="$dest_root/$s"
+
+    if [ -e "$dest_dir" ] || [ -L "$dest_dir" ]; then
+      if [ "$force" != "true" ]; then
+        echo "Skill '$s' already installed at $dest_dir (pass --force to overwrite)."
+        continue
+      fi
+      local ts bkp
+      ts="$(date +%Y%m%d%H%M%S)"
+      bkp="${dest_dir}.bak.${ts}.$$"
+      mv "$dest_dir" "$bkp"
+      prune_backups "$dest_dir"
+      echo "Backed up existing '$s' skill to $(basename "$bkp")"
+    fi
+
+    if [ "$link_mode" = "true" ]; then
+      ln -s "$src_dir" "$dest_dir"
+      echo "Linked '$s' skill at $dest_dir"
+    else
+      local stage_dir="${dest_dir}.tmp.$$"
+      rm -rf "$stage_dir"
+      cp -R "$src_dir" "$stage_dir"
+      mv "$stage_dir" "$dest_dir"
+      echo "Installed '$s' skill to $dest_dir"
+    fi
+  done
+}
+
+cmd_uninstall() {
+  local agent_arg=""
+  local custom_dir=""
+  local explicit_all="false"
+  local -a skill_specs=()
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dir)
+        [ $# -ge 2 ] || { echo "error: --dir requires a directory path" >&2; return 1; }
+        custom_dir="$2"
+        shift 2
+        ;;
+      --skill)
+        [ $# -ge 2 ] || { echo "error: --skill requires a skill name or comma-separated list" >&2; return 1; }
+        skill_specs+=("$2")
+        shift 2
+        ;;
+      --all) explicit_all="true"; shift ;;
+      -h|--help) usage; return 0 ;;
+      -*) echo "error: unknown uninstall option '$1'" >&2; return 1 ;;
+      *)
+        if [ -n "$agent_arg" ]; then
+          echo "error: unexpected extra argument '$1'" >&2
+          return 1
+        fi
+        agent_arg="$1"
+        shift
+        ;;
+    esac
+  done
+
+  if [ "$explicit_all" = "true" ] && [ "${#skill_specs[@]}" -gt 0 ]; then
+    echo "error: cannot combine --all with --skill" >&2
+    return 1
+  fi
+
+  local -a selected=()
+  local s
+  while IFS= read -r s; do
+    [ -n "$s" ] && selected+=("$s")
+  done < <(resolve_selected_skills "${skill_specs[@]+"${skill_specs[@]}"}")
+
+  local dest_root
+  dest_root="$(resolve_dest_root "$agent_arg" "$custom_dir")"
+
+  for s in "${selected[@]}"; do
+    local dest_dir="$dest_root/$s"
+    if [ ! -e "$dest_dir" ] && [ ! -L "$dest_dir" ]; then
+      rm -rf "${dest_dir}.bak."*
+      echo "Skill '$s' is not installed at $dest_dir"
+      continue
+    fi
+    rm -rf "$dest_dir" "${dest_dir}.bak."*
+    echo "Uninstalled '$s' skill from $dest_dir"
+  done
+}
+
+main() {
+  local sub="${1:-list}"
+  case "$sub" in
+    list) shift || true; cmd_list "$@" ;;
+    show) shift; cmd_show "$@" ;;
+    install) shift; cmd_install "$@" ;;
+    uninstall) shift; cmd_uninstall "$@" ;;
+    -h|--help|help) usage ;;
+    *) echo "error: unknown subcommand '$sub'" >&2; usage >&2; return 1 ;;
+  esac
+}
+
+main "$@"
