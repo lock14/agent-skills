@@ -36,6 +36,9 @@ markdownlint:
     code_blocks: false
 vale:
   Google.Exclamation: warning
+  # Promote strict scannability heuristics to error in docs runs when desired:
+  # TechnicalWriting.SentenceLength: error
+  # TechnicalWriting.EmbeddedListCommas: error
 ```
 
 At runtime, `scripts/tw-lint` merges `vocab` with `assets/vale/styles/config/vocabularies/Base/accept.txt` inside an

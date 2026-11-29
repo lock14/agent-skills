@@ -33,6 +33,24 @@ expect_pass() {
   fi
 }
 
+expect_pass_contains() {
+  local desc="$1"
+  local pattern="$2"
+  shift 2
+  local out=""
+  if ! out="$("$@" 2>&1)"; then
+    fail "$desc (unexpected non-zero exit)"
+    echo "$out" >&2
+    return
+  fi
+  if grep -Fq "$pattern" <<< "$out"; then
+    pass "$desc"
+  else
+    fail "$desc (missing expected pattern '$pattern')"
+    echo "    actual output: $out" >&2
+  fi
+}
+
 expect_fail_contains() {
   local desc="$1"
   local pattern="$2"
@@ -172,6 +190,16 @@ expect_fail_contains "forbid non-imperative punctuated commit with personal path
   "$TW_LINT" commit --file "$FIXTURES/invalid/bad-commit.txt"
 expect_fail_contains "forbid PR body missing Verification section" "tw-pr-structure" \
   "$TW_LINT" pr --title "Added bad title." --body-file "$FIXTURES/invalid/bad-pr.md"
+expect_fail_contains "forbid >35-word run-on sentence in PR body" "TechnicalWriting.SentenceLength" \
+  "$TW_LINT" pr --title "Tighten documentation verification" --body-file "$FIXTURES/invalid/verbose-pr.md"
+expect_fail_contains "forbid >5-comma embedded list in PR body" "TechnicalWriting.EmbeddedListCommas" \
+  "$TW_LINT" pr --title "Tighten documentation verification" --body-file "$FIXTURES/invalid/verbose-pr.md"
+expect_pass "default docs lint keeps SentenceLength and EmbeddedListCommas non-blocking" \
+  "$TW_LINT" docs "$FIXTURES/invalid/dense-prose.md"
+expect_pass_contains "strict docs lint reports SentenceLength suggestion" "TechnicalWriting.SentenceLength" \
+  "$TW_LINT" docs --strict "$FIXTURES/invalid/dense-prose.md"
+expect_pass_contains "strict docs lint reports EmbeddedListCommas suggestion" "TechnicalWriting.EmbeddedListCommas" \
+  "$TW_LINT" docs --strict "$FIXTURES/invalid/dense-prose.md"
 
 echo "=== 4. Repository governance and workflow parity ==="
 for gov_file in \

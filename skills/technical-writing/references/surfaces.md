@@ -50,9 +50,11 @@ agent instructions into end-user documentation, and synchronize all affected sur
 
 - **Title**: Standalone imperative sentence (capitalized, no trailing period, 72 characters or fewer) without
   Conventional Commit prefixes (`feat:`, `fix:`) unless mandated by a target repository override.
-- **Body**: Follow Google CL description discipline using lean `## Summary` and `## Verification` sections with
-  plain-text checkboxes (`- [x]`). Explain the limitation in the prior code ("why") before grouping subsystem changes
-  ("what"). Update the description whenever follow-up commits alter behavior (for example, via `gh pr edit` on GitHub).
+- **Body**: Follow Google CL description discipline and the Inverted Pyramid (BLUF) using lean `## Summary` and
+  `## Verification` sections with plain-text checkboxes (`- [x]`). Open `## Summary` with one or two short sentences
+  stating the high-level limitation ("why") without listing individual files or defects inline, then group specific
+  subsystem changes ("what") into concise, scannable bullets. Update the description whenever follow-up commits alter
+  behavior (for example, via `gh pr edit` on GitHub).
 - **Wrapping**: Do not hard-wrap prose paragraphs or list items inside web change-request descriptions. Keep each
   paragraph or bullet on one logical line so web Markdown renderers that turn single newlines into forced `<br>` breaks
   reflow cleanly across desktop and narrow viewports; wrap only fenced code blocks within 120 columns.

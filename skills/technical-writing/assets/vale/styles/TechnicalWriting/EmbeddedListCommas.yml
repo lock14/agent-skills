@@ -1,0 +1,6 @@
+extends: occurrence
+message: "Avoid sentences with more than 5 commas; extract embedded lists into a bulleted list."
+level: suggestion
+scope: sentence
+max: 5
+token: ','

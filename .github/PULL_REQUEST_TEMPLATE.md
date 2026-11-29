@@ -6,11 +6,11 @@ Explain the limitation or gap in the existing skills or tooling and why you chos
 
 - [ ] **Skill layout**: Skills follow `agentskills.io` under `skills/<name>/SKILL.md` with `< 500` lines, 1-level
   `references/`, and zero in-skill `README.md` files.
-- [ ] **Off-the-shelf verification**: Checks delegate to `vale`, `markdownlint-cli2`, `yaml`, `ajv`, `lychee`,
-  `committed`, `shellcheck`, and `actionlint` rather than custom parsers.
+- [ ] **Off-the-shelf verification**: Checks delegate to standard linters (`vale`, `markdownlint-cli2`, `lychee`,
+  `committed`, and schema validators) rather than custom parsers.
 - [ ] **Portability and zero mutation**: Scripts resolve paths via `BASH_SOURCE[0]`, use `${TMPDIR:-/tmp}` for runtime
   files, and introduce zero personal user paths.
-- [ ] **Strict line length**: Markdown prose, code snippets, and scripts comply with the 120-column limit.
+- [ ] **Strict line length**: Tracked Markdown prose, code snippets, and scripts comply with the 120-column limit.
 
 ## Verification
 
