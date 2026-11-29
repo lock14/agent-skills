@@ -1,7 +1,8 @@
 # Technical writing principles and typography guide
 
 Engineer technical documentation for cognitive efficiency, scannability, and long-term accuracy. These five principles
-synthesize the Google Developer Documentation Style Guide, Matthew Butterick's *Practical Typography*, and Diátaxis.
+synthesize the Google Developer Documentation Style Guide, Matthew Butterick's *Practical Typography*, Diátaxis, and
+Barbara Minto's *Pyramid Principle*.
 
 ## Principle I: intent-driven architecture (Diátaxis and macro-to-micro flow)
 
@@ -42,6 +43,13 @@ narrative stream:
   preambles (`Note that...`, `It is worth mentioning...`, `In this section we...`).
 - **Concrete semantic payload**: State exact technical nouns, CLI flags, file paths, exit codes, and deterministic
   present-tense runtime behaviors rather than vague future-tense promises (`will`).
+- **Inverted Pyramid (BLUF)**: Lead every section, summary, or change description with one or two concise sentences
+  stating the high-level problem or takeaway, then reveal supporting specifics in layers below.
+- **One idea per sentence**: Limit each sentence to a single primary thought (targeting roughly 15 to 25 words) rather
+  than chaining multiple clauses and nested sub-lists with commas or `and`.
+- **Convert embedded lists to bullets**: Extract inline inventories of three or more multi-word items into a scannable
+  vertical bulleted list introduced by a short lead-in sentence. State the category in the lead sentence and place the
+  specific items strictly in the bullets (progressive disclosure without redundancy).
 - **User readability versus internal mechanics**: Keep user-facing guides scannable; avoid chaining long lists of
   internal variable names, AST S-expressions, or hex codes in `README.md` prose when they belong in `CONTRIBUTING.md`,
   `AGENTS.md`, or `docs/`.
@@ -73,7 +81,11 @@ narrative stream:
     asides (`*(Note: ...)*`); state important details as normal sentences or `> [!IMPORTANT]` hazard callouts.
   - Use unspaced em-dashes (`—`) sparingly for clause breaks and "to" for numeric ranges in prose.
   - Use numbered lists strictly for sequential steps and bulleted lists for unordered sets, maintaining parallel
-    grammatical structure and wrapping prose and code at 120 columns.
+    grammatical structure.
+  - Wrap text according to its rendering medium: wrap tracked repository Markdown files and fenced code blocks at 120
+    columns (where CommonMark collapses single newlines into spaces), wrap VCS commit bodies at 72 columns, and leave
+    prose paragraphs and list items unwrapped in web change-request and issue descriptions (where web Markdown renderers
+    convert single newlines into forced `<br>` breaks).
   - Tag every opening fenced code block with a language identifier and ensure embedded `json` and `yaml` blocks parse.
 
 ```markdown

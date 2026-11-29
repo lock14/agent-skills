@@ -1,0 +1,6 @@
+extends: occurrence
+message: "Split long sentences (>35 prose words) into shorter, single-idea sentences or a bulleted list."
+level: suggestion
+scope: sentence
+max: 35
+token: '\b[A-Za-z0-9''-]+\b'

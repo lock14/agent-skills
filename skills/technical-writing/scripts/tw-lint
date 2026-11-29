@@ -429,7 +429,11 @@ cmd_pr() {
     local pr_cfg="$tmp_dir/pr-lint.yaml"
     cat > "$pr_cfg" <<'EOF'
 markdownlint:
+  MD013: false
   MD041: false
+vale:
+  TechnicalWriting.SentenceLength: error
+  TechnicalWriting.EmbeddedListCommas: error
 EOF
     cmd_docs --config "$pr_cfg" "$pr_md" || rc=1
   fi

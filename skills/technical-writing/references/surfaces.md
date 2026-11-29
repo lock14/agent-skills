@@ -46,13 +46,18 @@ agent instructions into end-user documentation, and synchronize all affected sur
   3. `## CLI command tree` (or public API surface) and `## CLI flags and environment variables`.
   4. `## Architecture and modular packages`, `## Key design invariants`, and `## References`.
 
-## Pull request descriptions
+## Change request and pull request descriptions
 
 - **Title**: Standalone imperative sentence (capitalized, no trailing period, 72 characters or fewer) without
   Conventional Commit prefixes (`feat:`, `fix:`) unless mandated by a target repository override.
-- **Body**: Follow Google CL description discipline using lean `## Summary` and `## Verification` sections with
-  plain-text checkboxes (`- [x]`). Explain the limitation in the prior code ("why") before grouping subsystem changes
-  ("what"). Update the PR description via `gh pr edit` whenever follow-up commits alter behavior.
+- **Body**: Follow Google CL description discipline and the Inverted Pyramid (BLUF) using lean `## Summary` and
+  `## Verification` sections with plain-text checkboxes (`- [x]`). Open `## Summary` with one or two short sentences
+  stating the high-level limitation ("why") without listing individual files or defects inline, then group specific
+  subsystem changes ("what") into concise, scannable bullets. Update the description whenever follow-up commits alter
+  behavior (for example, via `gh pr edit` on GitHub).
+- **Wrapping**: Do not hard-wrap prose paragraphs or list items inside web change-request descriptions. Keep each
+  paragraph or bullet on one logical line so web Markdown renderers that turn single newlines into forced `<br>` breaks
+  reflow cleanly across desktop and narrow viewports; wrap only fenced code blocks within 120 columns.
 
 ## Issue templates and bug reports
 
@@ -60,6 +65,8 @@ agent instructions into end-user documentation, and synchronize all affected sur
   terminal output or logs.
 - **Feature requests**: State the concrete user or workflow problem before proposing CLI flags or configuration
   schemas.
+- **Wrapping**: Wrap tracked template files (such as YAML issue forms using folded `>-` scalars) at 120 columns, and
+  keep prose paragraphs and list items unwrapped in submitted web issue bodies so web renderers reflow naturally.
 
 ## Code and review comments
 

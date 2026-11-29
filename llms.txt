@@ -42,7 +42,8 @@ make setup
 - `./skills/technical-writing/scripts/tw-lint commit [revspec | --file <path> | --stdin]`: Enforces Chris Beams' 50/72
   imperative commit rules via `committed` plus personal-path and emoji hygiene.
 - `./skills/technical-writing/scripts/tw-lint pr [--title <str>] [--body-file <path> | --stdin]`: Validates imperative
-  pull request titles (`<= 72` chars), `## Summary` and `## Verification` sections, and PR body prose.
+  change-request and pull-request titles (`<= 72` chars), `## Summary` and `## Verification`, unwrapped web prose
+  (`MD013` disabled), and scannable sentence limits (`SentenceLength` and `EmbeddedListCommas` promoted to `error`).
 - `./skills/technical-writing/scripts/tw-lint setup [--force]`: Installs `markdownlint-cli2`, `yaml`, and `ajv` and
   syncs the offline Vale `Google` style package.
 - `./skills/technical-writing/scripts/tw-lint doctor`: Verifies binary availability and offline style caches.
@@ -59,8 +60,8 @@ make setup
 
 - `bin/skills`: Multi-skill discovery, viewer, atomic copy/backup installer, symlink installer, and uninstaller.
 - `skills/technical-writing/`:
-  - `SKILL.md`: Concise (`112`-line) playbook defining Author, Audit, and Commit and PR modes, skill precedence over
-    generic language doc skills, and conditional 1-level reference triggers.
+  - `SKILL.md`: Concise (`110`-line) playbook defining Author, Audit, and Commit and change request modes, skill
+    precedence over generic language doc skills, and conditional 1-level reference triggers.
   - `references/style-guide.md`: Diátaxis + 4-tier Explanation flow, Dual Representation, Non-Accretion, information
     density, and Google + Butterick typography rules.
   - `references/surfaces.md`: Audience and structural rules for `README.md`, `CONTRIBUTING.md`, `AGENTS.md`,

@@ -40,11 +40,14 @@ functions to the language skill.
   Reserve backticks for literal code, commands, flags, paths, keys, and shortcuts; reserve `**...**` for UI labels and
   run-in list headings followed by a colon (`:`); and reserve `*...*` for first-use term definitions and standalone
   work titles. Never bold first-column table cells in user or contributor docs.
-- **Clean typography and diction**: Use sentence-case headings and table headers with no trailing punctuation, wrap
-  lines at 120 columns, and omit horizontal rule dividers (`---`), decorative emojis, ASCII or LaTeX prose arrows,
-  prose slashes, prose `&` or `+` connectors, Latin abbreviations such as `e.g.`, `i.e.`, `etc.`, and `vs.`, optional
-  plurals such as `file(s)`, italic parenthetical asides, marketing buzzwords, conversational preambles, and hardcoded
-  personal paths.
+- **Lead concise, list specifics (Inverted Pyramid)**: Open summaries and sections with one or two short sentences
+  (one idea per sentence, roughly 15 to 25 words) stating the high-level takeaway. Extract embedded lists of three or
+  more multi-word items into vertical bullets, and never repeat bullet details inside the lead paragraph.
+- **Clean typography and diction**: Use sentence-case headings and table headers with no trailing punctuation. Wrap
+  tracked Markdown files at 120 columns, wrap VCS commit bodies at 72 columns, and leave web change-request and issue
+  prose unwrapped. Omit horizontal rules (`---`), decorative emojis, ASCII or LaTeX arrows, prose slashes, `&` or `+`
+  connectors, Latin abbreviations (`e.g.`, `i.e.`, `etc.`, `vs.`), optional plurals (`file(s)`), italic parenthetical
+  asides, marketing buzzwords, preambles, and hardcoded personal paths.
 
 ## Conditional reference loading
 
@@ -89,10 +92,11 @@ initialization.
    - **Non-blocking polish**: Conciseness, structural flow, or clarity improvements prefixed with `Nit:`.
    - **Verified compliant areas**: Summary of deterministic and semantic checks that passed.
 
-### Commit and pull request mode
+### Commit and change request mode
 
-Validate every commit message (Chris Beams' 50/72 imperative rules) and pull request title or description before
-invoking `git commit`, `gh pr create`, or `gh pr edit`:
+Validate every commit message (Chris Beams' 50/72 imperative rules) and change-request or pull-request title and
+description before invoking `git commit` or submitting updates (such as `gh pr create` or `gh pr edit`). `tw-lint pr`
+leaves prose unwrapped for web reflow while enforcing `SentenceLength` and `EmbeddedListCommas` as errors:
 
 ```bash
 <skill-dir>/scripts/tw-lint commit --stdin <<'EOF'
