@@ -42,7 +42,8 @@ make setup
 - `./skills/technical-writing/scripts/tw-lint commit [revspec | --file <path> | --stdin]`: Enforces Chris Beams' 50/72
   imperative commit rules via `committed` plus personal-path and emoji hygiene.
 - `./skills/technical-writing/scripts/tw-lint pr [--title <str>] [--body-file <path> | --stdin]`: Validates imperative
-  pull request titles (`<= 72` chars), `## Summary` and `## Verification` sections, and PR body prose.
+  change-request and pull-request titles (`<= 72` chars), `## Summary` and `## Verification` sections, and unwrapped web
+  description prose (`MD013` disabled for web reflow).
 - `./skills/technical-writing/scripts/tw-lint setup [--force]`: Installs `markdownlint-cli2`, `yaml`, and `ajv` and
   syncs the offline Vale `Google` style package.
 - `./skills/technical-writing/scripts/tw-lint doctor`: Verifies binary availability and offline style caches.

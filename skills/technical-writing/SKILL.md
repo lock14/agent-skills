@@ -41,10 +41,11 @@ functions to the language skill.
   run-in list headings followed by a colon (`:`); and reserve `*...*` for first-use term definitions and standalone
   work titles. Never bold first-column table cells in user or contributor docs.
 - **Clean typography and diction**: Use sentence-case headings and table headers with no trailing punctuation, wrap
-  lines at 120 columns, and omit horizontal rule dividers (`---`), decorative emojis, ASCII or LaTeX prose arrows,
-  prose slashes, prose `&` or `+` connectors, Latin abbreviations such as `e.g.`, `i.e.`, `etc.`, and `vs.`, optional
-  plurals such as `file(s)`, italic parenthetical asides, marketing buzzwords, conversational preambles, and hardcoded
-  personal paths.
+  tracked Markdown files at 120 columns (72 columns for VCS commit bodies, and unwrapped logical lines for web
+  change-request and issue prose), and omit horizontal rule dividers (`---`), decorative emojis, ASCII or LaTeX prose
+  arrows, prose slashes, prose `&` or `+` connectors, Latin abbreviations such as `e.g.`, `i.e.`, `etc.`, and `vs.`,
+  optional plurals such as `file(s)`, italic parenthetical asides, marketing buzzwords, conversational preambles, and
+  hardcoded personal paths.
 
 ## Conditional reference loading
 
@@ -89,10 +90,11 @@ initialization.
    - **Non-blocking polish**: Conciseness, structural flow, or clarity improvements prefixed with `Nit:`.
    - **Verified compliant areas**: Summary of deterministic and semantic checks that passed.
 
-### Commit and pull request mode
+### Commit and change request mode
 
-Validate every commit message (Chris Beams' 50/72 imperative rules) and pull request title or description before
-invoking `git commit`, `gh pr create`, or `gh pr edit`:
+Validate every commit message (Chris Beams' 50/72 imperative rules) and change-request or pull-request title and
+description (keeping prose paragraphs and bullets unwrapped for web Markdown renderers) before invoking `git commit` or
+submitting updates (such as `gh pr create` or `gh pr edit`):
 
 ```bash
 <skill-dir>/scripts/tw-lint commit --stdin <<'EOF'

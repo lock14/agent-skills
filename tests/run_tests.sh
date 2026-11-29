@@ -66,7 +66,7 @@ expect_pass "tw-lint doctor succeeds" "$TW_LINT" doctor
 expect_pass "self-lint from external working directory" bash -c "cd '$ext_tmp' && '$TW_LINT' docs '$REPO_DIR'"
 expect_pass "valid fixture directory passes docs lint" "$TW_LINT" docs "$FIXTURES/valid"
 expect_pass "valid commit message passes commit lint" "$TW_LINT" commit --file "$FIXTURES/valid-messages/commit.txt"
-expect_pass "valid PR title and body pass pr lint" \
+expect_pass "valid unwrapped PR title and body pass pr lint" \
   "$TW_LINT" pr --title "Enable offline fragment resolution in lychee" --body-file "$FIXTURES/valid-messages/pr-body.md"
 
 echo "=== 2. Multi-skill CLI (bin/skills) lifecycle ==="
@@ -132,6 +132,8 @@ expect_fail_contains "forbid unbackticked snake_case span" "tw-no-midword-unders
   "$TW_LINT" docs "$FIXTURES/invalid/snake-unbackticked.md"
 expect_fail_contains "forbid untagged code fence" "MD040" \
   "$TW_LINT" docs "$FIXTURES/invalid/untagged-fence.md"
+expect_fail_contains "forbid >120-column line in tracked Markdown doc" "MD013" \
+  "$TW_LINT" docs "$FIXTURES/invalid/long-line.md"
 expect_fail_contains "forbid invalid JSON code fence" "Invalid JSON" \
   "$TW_LINT" docs "$FIXTURES/invalid/invalid-json-fence.md"
 expect_fail_contains "forbid invalid YAML code fence" "Invalid YAML" \
