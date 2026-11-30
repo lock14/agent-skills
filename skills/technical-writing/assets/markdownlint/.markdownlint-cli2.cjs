@@ -65,7 +65,13 @@ module.exports = {
         verbatim_quote_prefixes: verbatimQuotePrefixes
       },
       "tw-fenced-syntax": true,
-      "tw-agent-frontmatter": true
+      "tw-agent-frontmatter": true,
+      "tw-readme-onramp": {
+        max_lines: 300,
+        max_table_rows: 25,
+        forbid_directory_tree: true,
+        forbid_maintainer_sections: true
+      }
     },
     extraRuleConfig
   )

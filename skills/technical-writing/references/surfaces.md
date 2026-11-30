@@ -3,18 +3,33 @@
 Each repository text surface serves a distinct audience and structural contract. Never leak maintainer internals or
 agent instructions into end-user documentation, and synchronize all affected surfaces in the same change.
 
-## End-user documentation (`README.md`)
+## End-user documentation (`README.md` and `docs/`)
 
-- **Audience**: End-users and operators of the tool or library.
-- **Structure**:
+- **Audience**: First-time users, less-technical operators, and daily practitioners of the tool or library.
+- **Single-file layout (small projects, ~100 to 200 lines)**:
   1. Two-to-three sentence opening summary stating what the software does and which platforms it targets.
   2. Minimal quick-start command block to reach a working state.
   3. Imperative task guides for core workflows.
   4. Multi-column reference tables for CLI subcommands, flags, configuration keys, environment variables, and
      keybindings (paired with conceptual prose per Dual Representation).
   5. Focused troubleshooting for common environment or setup errors.
-- **Boundaries**: Exclude compiler flags, internal package layouts, hidden maintainer commands (`Hidden: true`), test
-  harnesses, and AI agent rules.
+- **Progressive Diátaxis layout (larger or multi-subsystem projects)**: Split strictly by reader intent when a single
+  README would exceed roughly 200 to 250 lines:
+  - **Landing page and tutorial** (`README.md`, ~100 to 180 lines): Open with a plain-English summary, one-command
+    install (plus the three or four everyday flags), and a short "First 5 minutes" guided tour. Finish with a compact
+    documentation map and practical troubleshooting, omitting exhaustive flag tables and internal jargon.
+  - **Task guides** (`docs/<workflow>.md`, typically 1 to 3 files): Plain-English How-to guides for daily workflows
+    (such as `docs/ide-guide.md` and `docs/customization.md`), free of internal architecture mechanics and large lookup
+    tables.
+  - **Unified reference** (`docs/reference.md`): One searchable lookup sheet holding all user-facing multi-column
+    tables (flags, subcommands, keybindings, shortcuts, and tools) so returning users locate any fact in one `Ctrl+F`.
+  - **Architecture specs** (`docs/*-architecture.md`): Deep explanation docs hosting internal mechanics, protocols,
+    syntax rules, and design trade-offs relocated out of user guides.
+- **Boundaries**: Exclude repository directory trees, maintainer `Makefile` targets, hidden or `_internal` subcommands,
+  compiler or parser internals, test harnesses, and AI agent rules from `README.md` and user How-to guides. Place
+  contributor workflows and codebase maps in `CONTRIBUTING.md`. `tw-lint` enforces configurable `README.md` ceilings
+  via `tw-readme-onramp` (`<= 300` lines, `<= 25` rows per table, zero directory trees, and zero maintainer-only `##`
+  headings).
 
 ## Contributor guide (`CONTRIBUTING.md`)
 

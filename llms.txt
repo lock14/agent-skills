@@ -37,8 +37,9 @@ make setup
   `--dir <path>`. Supports `--force` (retaining up to 3 `.bak.<timestamp>` backups) and `--link` (symbolic links).
 - `./bin/skills uninstall [agent]`: Removes installed skill directories and `.bak.*` backups from the selected target.
 - `./skills/technical-writing/scripts/tw-lint [docs] [paths...]`: Runs raw path and emoji hygiene, `markdownlint-cli2`
-  CommonMark/GFM AST and JSON Schema checks, `vale` (`Google` + `TechnicalWriting` prose rules), and offline `lychee`
-  relative path and `#anchor` slug checks without mutating the skill folder or target repository.
+  CommonMark/GFM AST (`tw-readme-onramp` included) and JSON Schema checks, `vale` (`Google` + `TechnicalWriting` prose
+  rules), and offline `lychee` relative path and `#anchor` slug checks without mutating the skill folder or target
+  repository.
 - `./skills/technical-writing/scripts/tw-lint commit [revspec | --file <path> | --stdin]`: Enforces Chris Beams' 50/72
   imperative commit rules via `committed` plus personal-path and emoji hygiene.
 - `./skills/technical-writing/scripts/tw-lint pr [--title <str>] [--body-file <path> | --stdin]`: Validates imperative
@@ -60,14 +61,15 @@ make setup
 
 - `bin/skills`: Multi-skill discovery, viewer, atomic copy/backup installer, symlink installer, and uninstaller.
 - `skills/technical-writing/`:
-  - `SKILL.md`: Concise (`110`-line) playbook defining Author, Audit, and Commit and change request modes, skill
-    precedence over generic language doc skills, and conditional 1-level reference triggers.
-  - `references/style-guide.md`: Diátaxis + 4-tier Explanation flow, Dual Representation, Non-Accretion, information
-    density, and Google + Butterick typography rules.
-  - `references/surfaces.md`: Audience and structural rules for `README.md`, `CONTRIBUTING.md`, `AGENTS.md`,
-    `.agents/rules/*.md`, `SKILL.md`, `llms.txt`, PRs, issues, comments, and Chris Beams commits.
+  - `SKILL.md`: Concise playbook defining Author, Audit, and Commit and change request modes, progressive Diátaxis user
+    on-ramp rules, skill precedence over generic language doc skills, and conditional 1-level reference triggers.
+  - `references/style-guide.md`: Diátaxis + progressive disclosure splitting, 4-tier Explanation flow, Dual
+    Representation, Non-Accretion, information density, and Google + Butterick typography rules.
+  - `references/surfaces.md`: Audience and structural rules for single-file and multi-doc `README.md` and `docs/`
+    layouts, `CONTRIBUTING.md`, `AGENTS.md`, `.agents/rules/*.md`, `SKILL.md`, `llms.txt`, PRs, issues, comments, and
+    Chris Beams commits.
   - `references/overrides-and-sync.md`: Optional `.tw-lint.yaml` schema, `[OVERRIDE]` and `[WAIVE]` verbatim quote
-    conventions, and code-to-doc parity separation.
+    conventions, and single- or multi-document code-to-doc parity separation.
   - `scripts/tw-lint` and `assets/`: Off-the-shelf `vale`, `markdownlint-cli2` (`ast-typography-and-blocks.cjs` + `ajv`
     schemas), `lychee`, and `committed` configurations.
 - `tests/`: `run_tests.sh` plus `fixtures/valid/`, `fixtures/valid-messages/`, and `fixtures/invalid/`.
