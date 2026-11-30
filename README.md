@@ -103,7 +103,7 @@ or pull requests:
 | `docs --exclude <glob>` | Directory discovery | Skips matching relative or absolute paths; repeatable |
 | `docs --strict` | `*.md` prose | Lowers Vale `MinAlertLevel` from `error` to `suggestion` |
 | `commit [rev \| --file \| --stdin]` | Git commit messages | Enforces Chris Beams 50/72 imperative rules via `committed` plus path and emoji hygiene |
-| `pr [--title] [--body-file \| --stdin]` | Change request and PR titles and bodies | Checks imperative title up to 72 characters, `## Summary` and `## Verification`, unwrapped prose (`MD013` off), and scannable sentence limits |
+| `pr [--title] [--body-file \| --stdin]` | Change request and PR titles and bodies | Checks imperative title up to 72 characters, `## Summary` and `## Verification`, unwrapped prose (`MD013` off), atomic leaf bullets (`tw-atomic-bullets`), and scannable sentence limits |
 | `setup [--force]` | Toolchain and caches | Installs `markdownlint-cli2`, `yaml`, and `ajv` and syncs the Vale `Google` style package |
 | `doctor` | Environment readiness | Verifies `node`, `vale`, `lychee`, `committed`, `markdownlint-cli2`, and cached `Google` styles |
 | `-h`, `--help` | CLI usage | Prints subcommand and flag help text |
@@ -113,7 +113,7 @@ or pull requests:
 | Category | Off-the-shelf engine | Enforced invariants |
 | :--- | :--- | :--- |
 | Markdown structure and width | `markdownlint-cli2` | 120-column line limit on tracked docs (`MD013` disabled for `pr` web reflow), blank lines around blocks, tagged code fences (`MD040`), `#`-prefixed headings |
-| AST typography and tables | `markdownlint-cli2` + `markdown-it` | Zero `---` dividers, one format per span, unbolded first-column table cells, 2+ table columns, `:` after bold run-in headings, backticked `snake_case` |
+| AST typography, lists, and tables | `markdownlint-cli2` + `markdown-it` | Zero `---` dividers, one format per span, atomic leaf bullets and bounded list depth (`tw-atomic-bullets`), unbolded first-column table cells, 2+ table columns, `:` after bold run-in headings, backticked `snake_case` |
 | Embedded snippets and schemas | `markdownlint-cli2` + `yaml` + `ajv` | Valid `json` and `yaml` code blocks, `AGENTS.md` (`<= 150` lines) and `.agents/rules/` (`<= 24 KB`) budgets, `agentskills.io` `SKILL.md` frontmatter, 1-level `references/` links |
 | README on-ramp boundaries | `markdownlint-cli2` + `markdown-it` | Configurable `tw-readme-onramp` defaults on `README.md`: `<= 300` lines, `<= 25` rows per table, zero directory trees (`├──` or `└──`), and zero maintainer-only headings (`Architecture overview`, `Repository layout`, `Development and testing`) |
 | Prose diction and headings | `vale` (`Google` + `TechnicalWriting`) | Sentence-case headings, zero Latin abbreviations, `file(s)`, prose slashes, arrows, emojis, asides, buzzwords, or personal paths; sentence-length (`>35` words) and comma-list (`>5` commas) heuristics (`--strict` suggestion, `pr` error) |

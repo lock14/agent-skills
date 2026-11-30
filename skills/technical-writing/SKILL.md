@@ -46,9 +46,11 @@ functions to the language skill.
   Reserve backticks for literal code, commands, flags, paths, keys, and shortcuts; reserve `**...**` for UI labels and
   run-in list headings followed by a colon (`:`); and reserve `*...*` for first-use term definitions and standalone
   work titles. Never bold first-column table cells in user or contributor docs.
-- **Lead concise, list specifics (Inverted Pyramid)**: Open summaries and sections with one or two short sentences
-  (one idea per sentence, roughly 15 to 25 words) stating the high-level takeaway. Extract embedded lists of three or
-  more multi-word items into vertical bullets, and never repeat bullet details inside the lead paragraph.
+- **Lead concise, list specifics (Inverted Pyramid and atomic bullets)**: Open summaries and sections with one or two
+  short sentences (one idea per sentence, roughly 15 to 25 words) stating the high-level takeaway. Extract embedded
+  lists into vertical bullets, keep every leaf bullet atomic (one discrete item, rule, or package change per bullet,
+  using a `- **Group**:` stem with indented sub-bullets for multi-item groups), and never repeat bullet details in the
+  lead paragraph.
 - **Clean typography and diction**: Use sentence-case headings and table headers with no trailing punctuation. Wrap
   tracked Markdown files at 120 columns, wrap source-code comments at 80 columns, wrap VCS commit bodies at 72 columns,
   and leave web change-request and issue prose unwrapped. Omit horizontal rules (`---`), decorative emojis, ASCII or
@@ -103,7 +105,8 @@ initialization.
 
 Validate every commit message (Chris Beams' 50/72 imperative rules) and change-request or pull-request title and
 description before invoking `git commit` or submitting updates (such as `gh pr create` or `gh pr edit`). `tw-lint pr`
-leaves prose unwrapped for web reflow while enforcing `SentenceLength` and `EmbeddedListCommas` as errors:
+leaves prose unwrapped for web reflow while enforcing `tw-atomic-bullets`, `SentenceLength`, and `EmbeddedListCommas`
+as errors:
 
 ```bash
 <skill-dir>/scripts/tw-lint commit --stdin <<'EOF'

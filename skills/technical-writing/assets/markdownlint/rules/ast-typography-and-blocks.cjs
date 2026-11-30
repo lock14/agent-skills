@@ -21,6 +21,10 @@ const MAX_SCOPED_RULE_BYTES = 24000;
 const MAX_SKILL_LINES = 500;
 const DEFAULT_README_MAX_LINES = 300;
 const DEFAULT_README_MAX_TABLE_ROWS = 25;
+const DEFAULT_BULLET_MAX_WORDS = 85;
+const DEFAULT_BULLET_MAX_SENTENCES = 0;
+const DEFAULT_BULLET_MAX_PARAGRAPHS = 1;
+const DEFAULT_LIST_MAX_DEPTH = 3;
 
 const MAINTAINER_H2_HEADINGS = new Set([
   "architecture overview",
@@ -646,6 +650,145 @@ const twReadmeOnramp = {
   }
 };
 
+const twAtomicBullets = {
+  names: ["tw-atomic-bullets"],
+  description: "Enforce atomic leaf list items and bounded list nesting depth",
+  tags: ["lists", "scannability", "structure"],
+  parser: "markdownit",
+  function: function twAtomicBulletsRule(params, onError) {
+    const cfg = params.config && typeof params.config === "object" ? params.config : {};
+    const maxWords =
+      cfg.max_words !== undefined ? Number(cfg.max_words) : DEFAULT_BULLET_MAX_WORDS;
+    const maxSentences =
+      cfg.max_sentences !== undefined ? Number(cfg.max_sentences) : DEFAULT_BULLET_MAX_SENTENCES;
+    const maxParagraphs =
+      cfg.max_paragraphs !== undefined
+        ? Number(cfg.max_paragraphs)
+        : DEFAULT_BULLET_MAX_PARAGRAPHS;
+    const maxDepth =
+      cfg.max_depth !== undefined ? Number(cfg.max_depth) : DEFAULT_LIST_MAX_DEPTH;
+    const prefixes = Array.isArray(cfg.verbatim_quote_prefixes)
+      ? cfg.verbatim_quote_prefixes
+      : ["**Original**:", "**Original:**"];
+
+    const tokens = params.parsers.markdownit.tokens;
+    const itemStack = [];
+    let listDepth = 0;
+    let nonListBlockDepth = 0;
+
+    for (const tok of tokens) {
+      if (tok.type === "bullet_list_open" || tok.type === "ordered_list_open") {
+        if (itemStack.length > 0 && nonListBlockDepth === 0) {
+          itemStack[itemStack.length - 1].hasSublist = true;
+        }
+        listDepth++;
+        if (Number.isFinite(maxDepth) && maxDepth > 0 && listDepth > maxDepth) {
+          onError({
+            lineNumber: tok.lineNumber,
+            detail:
+              `List nesting depth ${listDepth} exceeds limit ${maxDepth}; ` +
+              "flatten deep hierarchies into subheadings or multi-column tables."
+          });
+        }
+      } else if (tok.type === "bullet_list_close" || tok.type === "ordered_list_close") {
+        listDepth = Math.max(0, listDepth - 1);
+      } else if (tok.type === "list_item_open") {
+        itemStack.push({
+          lineNumber: tok.lineNumber,
+          hasSublist: false,
+          hasBlockChild: false,
+          paraCount: 0,
+          chunks: [],
+          exempt: isVerbatimOriginalLine(params.lines[tok.lineNumber - 1], prefixes)
+        });
+      } else if (
+        tok.type === "blockquote_open" ||
+        tok.type === "table_open"
+      ) {
+        if (itemStack.length > 0) {
+          itemStack[itemStack.length - 1].hasBlockChild = true;
+        }
+        nonListBlockDepth++;
+      } else if (
+        tok.type === "blockquote_close" ||
+        tok.type === "table_close"
+      ) {
+        nonListBlockDepth = Math.max(0, nonListBlockDepth - 1);
+      } else if (tok.type === "fence" || tok.type === "code_block") {
+        if (itemStack.length > 0) {
+          itemStack[itemStack.length - 1].hasBlockChild = true;
+        }
+      } else if (tok.type === "paragraph_open") {
+        if (itemStack.length > 0 && nonListBlockDepth === 0 && !itemStack[itemStack.length - 1].hasSublist) {
+          itemStack[itemStack.length - 1].paraCount++;
+        }
+      } else if (tok.type === "inline" && itemStack.length > 0 && nonListBlockDepth === 0) {
+        const cur = itemStack[itemStack.length - 1];
+        if (!cur.hasSublist && Array.isArray(tok.children)) {
+          const piece = tok.children
+            .map((c) => {
+              if (c.type === "code_inline") return "CODE";
+              if (c.type === "softbreak" || c.type === "hardbreak") return " ";
+              if (c.type === "text") return c.content;
+              return "";
+            })
+            .join("");
+          cur.chunks.push(piece);
+        }
+      } else if (tok.type === "list_item_close" && itemStack.length > 0) {
+        const item = itemStack.pop();
+        if (item.exempt || item.hasSublist) {
+          continue;
+        }
+        if (
+          !item.hasBlockChild &&
+          Number.isFinite(maxParagraphs) &&
+          maxParagraphs > 0 &&
+          item.paraCount > maxParagraphs
+        ) {
+          onError({
+            lineNumber: item.lineNumber,
+            detail:
+              `Leaf bullet spans ${item.paraCount} prose paragraphs (limit ${maxParagraphs}); ` +
+              "use one atomic bullet per item or a category stem with indented sub-bullets."
+          });
+          continue;
+        }
+
+        const text = item.chunks
+          .join(" ")
+          .replace(/^\s*\[[ xX]\]\s+/, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!text) continue;
+
+        const wordCount = text.split(/\s+/).filter(Boolean).length;
+        if (Number.isFinite(maxWords) && maxWords > 0 && wordCount > maxWords) {
+          onError({
+            lineNumber: item.lineNumber,
+            detail:
+              `Leaf bullet has ${wordCount} words (limit ${maxWords}); ` +
+              "split multi-item bullets into a category stem ('- **Group**:') with one sub-bullet per item."
+          });
+          continue;
+        }
+
+        if (Number.isFinite(maxSentences) && maxSentences > 0) {
+          const sentCount = text.split(/[.!?]+\s+(?=[A-Z`"*(])/).filter(Boolean).length;
+          if (sentCount > maxSentences) {
+            onError({
+              lineNumber: item.lineNumber,
+              detail:
+                `Leaf bullet has ${sentCount} sentences (limit ${maxSentences}); ` +
+                "keep each leaf bullet atomic or split items into indented sub-bullets."
+            });
+          }
+        }
+      }
+    }
+  }
+};
+
 module.exports = [
   twNoHr,
   twNoStackedFormatting,
@@ -655,5 +798,6 @@ module.exports = [
   twNoMidwordUnderscoreEm,
   twFencedSyntax,
   twAgentFrontmatter,
-  twReadmeOnramp
+  twReadmeOnramp,
+  twAtomicBullets
 ];

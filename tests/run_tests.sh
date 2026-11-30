@@ -172,6 +172,10 @@ expect_fail_contains "forbid >25-row lookup table in README.md" "table has 26 da
   "$TW_LINT" docs "$FIXTURES/invalid/readme-onramp/README.md"
 expect_fail_contains "forbid >300-line README.md by default" "exceeds 300-line on-ramp budget" \
   "$TW_LINT" docs "$FIXTURES/invalid/readme-too-long/README.md"
+expect_fail_contains "forbid multi-paragraph leaf bullet" "tw-atomic-bullets" \
+  "$TW_LINT" docs "$FIXTURES/invalid/stuffed-bullets.md"
+expect_fail_contains "forbid >3-level list nesting depth in docs" "List nesting depth 4 exceeds limit 3" \
+  "$TW_LINT" docs "$FIXTURES/invalid/stuffed-bullets.md"
 
 onramp_cfg="$ext_tmp/onramp-override.yaml"
 cat > "$onramp_cfg" <<'EOF'
@@ -213,6 +217,8 @@ expect_fail_contains "forbid >35-word run-on sentence in PR body" "TechnicalWrit
   "$TW_LINT" pr --title "Tighten documentation verification" --body-file "$FIXTURES/invalid/verbose-pr.md"
 expect_fail_contains "forbid >5-comma embedded list in PR body" "TechnicalWriting.EmbeddedListCommas" \
   "$TW_LINT" pr --title "Tighten documentation verification" --body-file "$FIXTURES/invalid/verbose-pr.md"
+expect_fail_contains "forbid paragraph-stuffed multi-item bullet in PR body" "tw-atomic-bullets" \
+  "$TW_LINT" pr --title "Verify complexity bounds and fix scaling bugs" --body-file "$FIXTURES/invalid/stuffed-pr.md"
 expect_pass "default docs lint keeps SentenceLength and EmbeddedListCommas non-blocking" \
   "$TW_LINT" docs "$FIXTURES/invalid/dense-prose.md"
 expect_pass_contains "strict docs lint reports SentenceLength suggestion" "TechnicalWriting.SentenceLength" \
