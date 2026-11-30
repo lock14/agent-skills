@@ -164,6 +164,25 @@ expect_fail_contains "forbid nested >1-level skill reference link" "one level de
   "$TW_LINT" docs "$FIXTURES/invalid/deep-ref"
 expect_fail_contains "forbid README.md inside skill directory" "tw-skill-layout" \
   "$TW_LINT" docs "$FIXTURES/invalid/skill-readme"
+expect_fail_contains "forbid maintainer section heading in README.md" "Avoid maintainer-oriented section" \
+  "$TW_LINT" docs "$FIXTURES/invalid/readme-onramp/README.md"
+expect_fail_contains "forbid directory tree code block in README.md" "Do not place repository directory trees" \
+  "$TW_LINT" docs "$FIXTURES/invalid/readme-onramp/README.md"
+expect_fail_contains "forbid >25-row lookup table in README.md" "table has 26 data rows" \
+  "$TW_LINT" docs "$FIXTURES/invalid/readme-onramp/README.md"
+expect_fail_contains "forbid >300-line README.md by default" "exceeds 300-line on-ramp budget" \
+  "$TW_LINT" docs "$FIXTURES/invalid/readme-too-long/README.md"
+
+onramp_cfg="$ext_tmp/onramp-override.yaml"
+cat > "$onramp_cfg" <<'EOF'
+markdownlint:
+  tw-readme-onramp:
+    max_lines: 350
+EOF
+expect_pass "tw-readme-onramp allows raising max_lines via .tw-lint.yaml" \
+  "$TW_LINT" docs --config "$onramp_cfg" "$FIXTURES/invalid/readme-too-long/README.md"
+expect_fail_contains "tw-readme-onramp partial override preserves default table and tree checks" "table has 26 data rows" \
+  "$TW_LINT" docs --config "$onramp_cfg" "$FIXTURES/invalid/readme-onramp/README.md"
 expect_fail_contains "forbid Title Case heading" "TechnicalWriting.Headings" \
   "$TW_LINT" docs "$FIXTURES/invalid/title-case-heading.md"
 expect_fail_contains "forbid buzzwords and preambles" "TechnicalWriting.FillerAndBuzzwords" \

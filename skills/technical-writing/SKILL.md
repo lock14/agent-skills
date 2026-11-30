@@ -35,7 +35,13 @@ functions to the language skill.
   Place changes into their proper architectural tier and reference table, and delete superseded prose rather than
   appending standalone notes or bullets to the bottom of a section.
 - **Dual representation**: Represent interactive keybindings, CLI flags, subcommands, and environment variables both
-  conceptually in workflow prose and tabularly in a multi-column reference table. Never use single-column tables.
+  conceptually in workflow prose and tabularly in a multi-column reference table. In multi-doc projects, place workflow
+  prose in user guides (`README.md`, `docs/*-guide.md`) and consolidate lookup tables in `docs/reference.md`. Never use
+  single-column tables.
+- **Progressive user on-ramp (Diátaxis split)**: Keep `README.md` concise, plain-English, and free of internal jargon.
+  When a project outgrows ~200 lines or spans multiple subsystems, split user docs by intent: `README.md` tutorial
+  on-ramp, `docs/` How-to guides, unified `docs/reference.md`, `CONTRIBUTING.md`, and `docs/*-architecture.md`. Relocate
+  trimmed internals rather than dropping them.
 - **One format per span and role discipline**: Never stack bold, italics, inline code, or links on the same span.
   Reserve backticks for literal code, commands, flags, paths, keys, and shortcuts; reserve `**...**` for UI labels and
   run-in list headings followed by a colon (`:`); and reserve `*...*` for first-use term definitions and standalone
@@ -81,11 +87,12 @@ initialization.
 
 ### Audit and review mode
 
-1. Execute `<skill-dir>/scripts/tw-lint docs <target>` first to collect deterministic Markdown AST, Vale prose, JSON
-   and YAML code-block, frontmatter, and offline link or `#anchor` findings.
+1. Execute `<skill-dir>/scripts/tw-lint docs <target>` first to collect deterministic Markdown AST, `README.md`
+   on-ramp (`tw-readme-onramp`), Vale prose, schema, and offline link findings.
 2. Audit semantic compliance against [style-guide.md](references/style-guide.md) and
-   [surfaces.md](references/surfaces.md): Diátaxis separation, user-only `README.md` boundaries, Dual Representation,
-   Non-Accretion cohesion, and code-verified accuracy.
+   [surfaces.md](references/surfaces.md): Diátaxis separation, beginner-friendly `README.md` on-ramp and jargon
+   boundaries, Dual Representation across single- or multi-doc layouts, Non-Accretion cohesion, and code-verified
+   accuracy.
 3. Report findings grouped by severity:
    - **Blocking violations**: Deterministic linter errors, inaccurate technical claims, or broken surface boundaries
      with path, line number, rule ID, and concrete fix.

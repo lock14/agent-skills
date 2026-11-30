@@ -20,14 +20,24 @@ narrative stream:
   - **Tier 3 (runtime mechanics)**: Execution lifecycles, concurrency, state transitions, and failure recovery.
   - **Tier 4 (toolchains and integrations)**: Concrete binaries, plugin bindings, schemas, and OS integrations.
 
+Apply **progressive disclosure** when choosing between a single-file README and a multi-document `docs/` layout:
+
+- **Small, single-purpose projects** (roughly 100 to 200 lines total): Keep the quick start, concise task recipes, and
+  compact flag or API reference inside `README.md`.
+- **Multi-subsystem projects** (exceeding roughly 200 lines): Separate files strictly by reader intent rather than
+  mixing onboarding tutorials with 60-row reference tables or architecture internals. Keep the file count lean (avoid
+  per-feature doc sprawl) and never duplicate full reference tables across both `README.md` and `docs/reference.md`.
+
 ## Principle II: dual representation rule (prose and lookup tables)
 
 - Interactive keybindings, CLI flags, subcommands, and environment variables must never exist exclusively inside
   paragraph prose.
 - Represent each surface in two places:
-  - **Conceptually**: Within its workflow or structural section, explaining when to use it, why it exists, and how
-    options interact.
-  - **Tabularly**: Within a dedicated reference table using sentence-case column headers for fast scanning.
+  - **Conceptually**: Within its workflow or structural section (`README.md` for small projects, or plain-English
+    How-to guides such as `docs/ide-guide.md` and `docs/customization.md` in multi-doc projects), explaining when to use
+    it, why it exists, and how options interact.
+  - **Tabularly**: Within a dedicated reference table (`README.md` for small projects, or a single Ctrl+F-friendly
+    `docs/reference.md` in multi-doc projects) using sentence-case column headers for fast scanning.
 - Reserve Markdown tables strictly for genuine two-dimensional data (items sharing three or more attributes, or
   structured key-value schemas). Never create single-column tables.
 
@@ -50,9 +60,10 @@ narrative stream:
 - **Convert embedded lists to bullets**: Extract inline inventories of three or more multi-word items into a scannable
   vertical bulleted list introduced by a short lead-in sentence. State the category in the lead sentence and place the
   specific items strictly in the bullets (progressive disclosure without redundancy).
-- **User readability versus internal mechanics**: Keep user-facing guides scannable; avoid chaining long lists of
-  internal variable names, AST S-expressions, or hex codes in `README.md` prose when they belong in `CONTRIBUTING.md`,
-  `AGENTS.md`, or `docs/`.
+- **User readability versus internal mechanics (relocate, never drop)**: Keep user-facing guides in plain English,
+  free of internal variable names, AST S-expressions, RPC protocols, build-cache plumbing, or hex-code walls. When
+  trimming implementation jargon from `README.md` or user guides, relocate those facts into `docs/*-architecture.md` or
+  `CONTRIBUTING.md` so no engineering knowledge is lost.
 - **Zero aspirational documentation**: Document only behavior verified against the current codebase.
 
 ## Principle V: typography and formatting restraint

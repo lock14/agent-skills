@@ -34,6 +34,12 @@ markdownlint:
     line_length: 120
     tables: false
     code_blocks: false
+  # Override README.md on-ramp defaults (or set tw-readme-onramp: false to disable)
+  tw-readme-onramp:
+    max_lines: 300
+    max_table_rows: 25
+    forbid_directory_tree: true
+    forbid_maintainer_sections: true
 vale:
   Google.Exclamation: warning
   # Promote strict scannability heuristics to error in docs runs when desired:
@@ -63,12 +69,16 @@ verbatim upstream quotes remain intact and verifiable against their source speci
 
 ## Separating general doc linting from code-to-doc parity
 
-Off-the-shelf linters (`markdownlint-cli2`, `vale`, `lychee`, `committed`) deterministically enforce 100% of general
-Markdown structure, typography, prose diction, snippet syntax, frontmatter schemas, links, anchors, and commit
-formatting. Keep project-local lint code thin and focused strictly on **domain parity**:
+Off-the-shelf linters enforce Markdown structure, `README.md` on-ramp bounds, prose diction, schemas, and link or
+commit checks. Keep project-local lint code thin and focused strictly on **domain parity**:
 
-- **Generated catalog tables**: Provide an idempotent generator subcommand (such as `app addons build`) and assert in
-  CI that the generated `README.md` table matches `catalog/*.json` byte-for-byte.
-- **CLI flag and keybinding dual representation**: Parse `--help` output, Cobra command trees, or keymap definitions in
-  a short unit test asserting every public flag and shortcut appears in both `README.md` prose and a `README.md` table
-  row (`| ... |`).
+- **Generated catalog tables**: Provide an idempotent generator subcommand (such as `app addons build` or
+  `make sync-themes`) and assert in CI that the generated block matches its source catalog byte-for-byte. In multi-doc
+  projects, sync large generated catalogs into the owning user guide (such as `docs/customization.md`) and architecture
+  spec rather than bloating `README.md`.
+- **Multi-document CLI, toolchain, and keybinding parity**: Parse `--help` output, Cobra command trees, manifest files,
+  or keymap definitions in a short parity script rather than forcing every lookup table into `README.md`:
+  - Check conceptual prose across user guides (`README.md` plus `docs/*-guide.md` or `docs/customization.md`).
+  - Check lookup table rows (`| ... |`) in `docs/reference.md` (falling back to `README.md` in single-file projects).
+  - Check contributor `Makefile` dev or test targets in `CONTRIBUTING.md`, and verify `_internal` implementation hooks
+    in `docs/*-architecture.md` so user-facing tables never leak internal plumbing.

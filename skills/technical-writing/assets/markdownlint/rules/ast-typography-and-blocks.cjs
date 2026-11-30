@@ -19,7 +19,27 @@ const validateSkillSchema = ajv.compile(skillSchema);
 const MAX_ROOT_AGENTS_LINES = 150;
 const MAX_SCOPED_RULE_BYTES = 24000;
 const MAX_SKILL_LINES = 500;
+const DEFAULT_README_MAX_LINES = 300;
+const DEFAULT_README_MAX_TABLE_ROWS = 25;
 
+const MAINTAINER_H2_HEADINGS = new Set([
+  "architecture overview",
+  "internal architecture",
+  "architecture and layout",
+  "architecture and modular layout",
+  "repository layout",
+  "repository structure",
+  "directory layout",
+  "directory structure",
+  "codebase layout",
+  "codebase structure",
+  "development and testing",
+  "development setup",
+  "developer workflow",
+  "developer workflows"
+]);
+
+const DIR_TREE_RE = /[├└]──/;
 const SNAKE_EM_RE = /\b[A-Za-z0-9]+_[^_\n`]*[\s,;:/][^_\n`]*_[A-Za-z0-9]+\b/;
 
 function normalizeSlashPath(filePath) {
@@ -50,6 +70,17 @@ function isQuotedYamlScalar(rawVal) {
     s.length >= 2 &&
     ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")))
   );
+}
+
+function extractInlinePlainText(inlineTok) {
+  if (!inlineTok) return "";
+  if (!Array.isArray(inlineTok.children) || inlineTok.children.length === 0) {
+    return String(inlineTok.content || "");
+  }
+  return inlineTok.children
+    .filter((c) => c.type === "text" || c.type === "code_inline")
+    .map((c) => c.content)
+    .join("");
 }
 
 const twNoHr = {
@@ -516,6 +547,105 @@ const twAgentFrontmatter = {
   }
 };
 
+const twReadmeOnramp = {
+  names: ["tw-readme-onramp"],
+  description: "Enforce beginner-friendly README.md on-ramp budgets and audience boundaries",
+  tags: ["readme", "diataxis", "structure"],
+  parser: "markdownit",
+  function: function twReadmeOnrampRule(params, onError) {
+    const normPath = normalizeSlashPath(params.name);
+    const base = path.posix.basename(normPath);
+    if (
+      base !== "README.md" ||
+      /(?:^|\/)(?:\.agents\/)?skills\/[^/]+\/README\.md$/.test(normPath)
+    ) {
+      return;
+    }
+
+    const cfg = params.config && typeof params.config === "object" ? params.config : {};
+    const maxLines =
+      cfg.max_lines !== undefined ? Number(cfg.max_lines) : DEFAULT_README_MAX_LINES;
+    const maxTableRows =
+      cfg.max_table_rows !== undefined
+        ? Number(cfg.max_table_rows)
+        : DEFAULT_README_MAX_TABLE_ROWS;
+    const forbidDirTree =
+      cfg.forbid_directory_tree !== undefined ? Boolean(cfg.forbid_directory_tree) : true;
+    const forbidMaintainerSections =
+      cfg.forbid_maintainer_sections !== undefined
+        ? Boolean(cfg.forbid_maintainer_sections)
+        : true;
+
+    const fmLines = Array.isArray(params.frontMatterLines) ? params.frontMatterLines : [];
+    const rawContent = [...fmLines, ...params.lines].join("\n");
+    const trimmedContent = rawContent.replace(/\r?\n$/, "");
+    const lineCount = trimmedContent === "" ? 0 : trimmedContent.split("\n").length;
+
+    if (Number.isFinite(maxLines) && maxLines > 0 && lineCount > maxLines) {
+      onError({
+        lineNumber: 1,
+        detail:
+          `README.md exceeds ${maxLines}-line on-ramp budget (${lineCount} lines); ` +
+          "split workflow guides into docs/, lookup tables into docs/reference.md, " +
+          "and internals into CONTRIBUTING.md or docs/*-architecture.md."
+      });
+    }
+
+    const tokens = params.parsers.markdownit.tokens;
+    let inTbody = false;
+    let tableLine = 1;
+    let tbodyRows = 0;
+
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      if (tok.type === "table_open") {
+        tableLine = tok.lineNumber;
+        tbodyRows = 0;
+      } else if (tok.type === "tbody_open") {
+        inTbody = true;
+        tbodyRows = 0;
+      } else if (tok.type === "tr_open" && inTbody) {
+        tbodyRows++;
+      } else if (tok.type === "tbody_close") {
+        inTbody = false;
+        if (Number.isFinite(maxTableRows) && maxTableRows > 0 && tbodyRows > maxTableRows) {
+          onError({
+            lineNumber: tableLine,
+            detail:
+              `README.md table has ${tbodyRows} data rows (limit ${maxTableRows}); ` +
+              "move exhaustive reference tables to docs/reference.md or a dedicated guide."
+          });
+        }
+      } else if (forbidDirTree && tok.type === "fence") {
+        if (DIR_TREE_RE.test(String(tok.content || ""))) {
+          onError({
+            lineNumber: tok.lineNumber,
+            detail:
+              "Do not place repository directory trees in README.md; " +
+              "move codebase layout diagrams to CONTRIBUTING.md or docs/*-architecture.md."
+          });
+        }
+      } else if (forbidMaintainerSections && tok.type === "heading_open" && tok.tag === "h2") {
+        const inlineTok = tokens[i + 1];
+        const rawHeading = extractInlinePlainText(inlineTok);
+        const normalized = rawHeading
+          .replace(/^\d+(?:\.\d+)*\.?\s+/, "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .toLowerCase();
+        if (MAINTAINER_H2_HEADINGS.has(normalized)) {
+          onError({
+            lineNumber: tok.lineNumber,
+            detail:
+              `Avoid maintainer-oriented section '${rawHeading.trim()}' in README.md; ` +
+              "move architecture and contributor details to CONTRIBUTING.md or docs/*-architecture.md."
+          });
+        }
+      }
+    }
+  }
+};
+
 module.exports = [
   twNoHr,
   twNoStackedFormatting,
@@ -524,5 +654,6 @@ module.exports = [
   twHeadingContent,
   twNoMidwordUnderscoreEm,
   twFencedSyntax,
-  twAgentFrontmatter
+  twAgentFrontmatter,
+  twReadmeOnramp
 ];
