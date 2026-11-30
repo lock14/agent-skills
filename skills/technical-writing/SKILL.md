@@ -50,10 +50,10 @@ functions to the language skill.
   (one idea per sentence, roughly 15 to 25 words) stating the high-level takeaway. Extract embedded lists of three or
   more multi-word items into vertical bullets, and never repeat bullet details inside the lead paragraph.
 - **Clean typography and diction**: Use sentence-case headings and table headers with no trailing punctuation. Wrap
-  tracked Markdown files at 120 columns, wrap VCS commit bodies at 72 columns, and leave web change-request and issue
-  prose unwrapped. Omit horizontal rules (`---`), decorative emojis, ASCII or LaTeX arrows, prose slashes, `&` or `+`
-  connectors, Latin abbreviations (`e.g.`, `i.e.`, `etc.`, `vs.`), optional plurals (`file(s)`), italic parenthetical
-  asides, marketing buzzwords, preambles, and hardcoded personal paths.
+  tracked Markdown files at 120 columns, wrap source-code comments at 80 columns, wrap VCS commit bodies at 72 columns,
+  and leave web change-request and issue prose unwrapped. Omit horizontal rules (`---`), decorative emojis, ASCII or
+  LaTeX arrows, prose slashes, `&` or `+` connectors, Latin abbreviations (`e.g.`, `i.e.`, `etc.`, `vs.`), optional
+  plurals (`file(s)`), italic parenthetical asides, marketing buzzwords, preambles, and hardcoded personal paths.
 
 ## Conditional reference loading
 

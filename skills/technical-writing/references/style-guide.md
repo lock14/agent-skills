@@ -93,10 +93,14 @@ Apply **progressive disclosure** when choosing between a single-file README and 
   - Use unspaced em-dashes (`—`) sparingly for clause breaks and "to" for numeric ranges in prose.
   - Use numbered lists strictly for sequential steps and bulleted lists for unordered sets, maintaining parallel
     grammatical structure.
-  - Wrap text according to its rendering medium: wrap tracked repository Markdown files and fenced code blocks at 120
-    columns (where CommonMark collapses single newlines into spaces), wrap VCS commit bodies at 72 columns, and leave
-    prose paragraphs and list items unwrapped in web change-request and issue descriptions (where web Markdown renderers
-    convert single newlines into forced `<br>` breaks).
+  - Wrap text according to its rendering medium:
+    - Tracked repository Markdown files and fenced code blocks: 120 columns (CommonMark collapses single newlines into
+      spaces).
+    - Source-code doc and implementation comments: 80 columns (renders cleanly in `go doc`, terminal viewers, and split
+      change-request diffs).
+    - VCS commit bodies: 72 columns.
+    - Web change-request and issue descriptions: leave prose paragraphs and list items unwrapped so web Markdown
+      renderers that convert single newlines into `<br>` breaks reflow cleanly.
   - Tag every opening fenced code block with a language identifier and ensure embedded `json` and `yaml` blocks parse.
 
 ```markdown
