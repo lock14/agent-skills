@@ -2,7 +2,9 @@
 
 Prior link checks skipped heading fragments, allowing stale intra-file and cross-file anchor links to merge undetected across repository documentation. This change enables offline fragment resolution in `lychee` so renamed headings fail continuous integration before merge.
 
-- **Offline anchor validation**: Enabled `--include-fragments=anchor-only` in `scripts/tw-lint` so intra-file and cross-file Markdown anchors resolve deterministically against local files without requiring network access.
+- **Offline anchor validation**:
+  - `scripts/tw-lint`: Pass `--include-fragments=anchor-only` so intra-file and cross-file Markdown anchors resolve against local files without network access.
+  - `tests/run_tests.sh`: Add broken-anchor negative fixture assertions.
 
 ## Verification
 

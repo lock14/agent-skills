@@ -431,6 +431,10 @@ cmd_pr() {
 markdownlint:
   MD013: false
   MD041: false
+  tw-atomic-bullets:
+    max_words: 42
+    max_sentences: 2
+    max_depth: 2
 vale:
   TechnicalWriting.SentenceLength: error
   TechnicalWriting.EmbeddedListCommas: error

@@ -60,6 +60,10 @@ Apply **progressive disclosure** when choosing between a single-file README and 
 - **Convert embedded lists to bullets**: Extract inline inventories of three or more multi-word items into a scannable
   vertical bulleted list introduced by a short lead-in sentence. State the category in the lead sentence and place the
   specific items strictly in the bullets (progressive disclosure without redundancy).
+- **Atomic list items (one item per leaf bullet)**: Keep every leaf bullet focused on one discrete change, component, or
+  rule rather than stuffing a multi-item paragraph behind a `-` marker. When grouping two or more distinct packages,
+  files, or behaviors under a theme, make the parent bullet a category stem (`- **Group**:`) and give each item its own
+  indented sub-bullet (capping list depth at two levels in change requests and three levels in reference docs).
 - **User readability versus internal mechanics (relocate, never drop)**: Keep user-facing guides in plain English,
   free of internal variable names, AST S-expressions, RPC protocols, build-cache plumbing, or hex-code walls. When
   trimming implementation jargon from `README.md` or user guides, relocate those facts into `docs/*-architecture.md` or

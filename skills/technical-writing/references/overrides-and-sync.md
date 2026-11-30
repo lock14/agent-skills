@@ -40,6 +40,11 @@ markdownlint:
     max_table_rows: 25
     forbid_directory_tree: true
     forbid_maintainer_sections: true
+  tw-atomic-bullets:
+    max_words: 85
+    max_sentences: 0
+    max_paragraphs: 1
+    max_depth: 3
 vale:
   Google.Exclamation: warning
   # Promote strict scannability heuristics to error in docs runs when desired:
