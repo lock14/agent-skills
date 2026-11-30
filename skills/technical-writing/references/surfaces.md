@@ -85,8 +85,14 @@ agent instructions into end-user documentation, and synchronize all affected sur
 
 ## Code and review comments
 
-- **Doc comments**: Exported packages, types, functions, and modules state their contract and error behavior in
-  complete sentences (starting with the symbol name in Go).
+- **Doc comments**: Exported packages, types, functions, and modules state their contract, complexity or constraints,
+  and error or panic behavior in complete sentences (starting with the symbol name in Go).
+- **Package documentation over per-package READMEs**: In library repositories, document subpackages through native
+  package or module doc comments rather than per-package `README.md` files that drift from compiled examples. Examples
+  include Go `// Package` comments linked from root `README.md` to `pkg.go.dev`, Rust `//!` module docs, and Python
+  module docstrings.
+- **Line wrapping**: Wrap source-code doc comments and prose implementation comments at 80 columns so they render
+  cleanly in CLI doc viewers (`go doc`, `rustdoc`, `pydoc`) and side-by-side change-request diffs.
 - **Implementation comments**: Explain non-obvious constraints, invariants, or protocol quirks ("why"), never line-by-
   line restatements of syntax ("what").
 - **Review comments**: Critique code on falsifiable engineering principles; prefix non-blocking polish with `Nit:`.
