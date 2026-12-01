@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test suite for the skills monorepo, bin/skills installer, and technical-writing linter.
+# End-to-end test suite for the skills monorepo, bin/skills, and tw-lint.
 
 set -euo pipefail
 
@@ -81,7 +81,13 @@ for skill_dir in "$REPO_DIR"/skills/*; do
 done
 
 expect_pass "tw-lint doctor succeeds" "$TW_LINT" doctor
-expect_pass "self-lint from external working directory" bash -c "cd '$ext_tmp' && '$TW_LINT' docs '$REPO_DIR'"
+self_lint_out="$(cd "$ext_tmp" && "$TW_LINT" docs "$REPO_DIR" 2>&1)"
+if grep -Fq "[WARN]" <<< "$self_lint_out"; then
+  fail "self-lint emitted unexpected warning"
+  echo "$self_lint_out" >&2
+else
+  pass "self-lint from external working directory passes with zero warnings"
+fi
 expect_pass "valid fixture directory passes docs lint" "$TW_LINT" docs "$FIXTURES/valid"
 expect_pass "valid commit message passes commit lint" "$TW_LINT" commit --file "$FIXTURES/valid-messages/commit.txt"
 expect_pass "valid unwrapped PR title and body pass pr lint" \
@@ -185,7 +191,8 @@ markdownlint:
 EOF
 expect_pass "tw-readme-onramp allows raising max_lines via .tw-lint.yaml" \
   "$TW_LINT" docs --config "$onramp_cfg" "$FIXTURES/invalid/readme-too-long/README.md"
-expect_fail_contains "tw-readme-onramp partial override preserves default table and tree checks" "table has 26 data rows" \
+expect_fail_contains \
+  "tw-readme-onramp partial override preserves default table and tree checks" "table has 26 data rows" \
   "$TW_LINT" docs --config "$onramp_cfg" "$FIXTURES/invalid/readme-onramp/README.md"
 expect_fail_contains "forbid Title Case heading" "TechnicalWriting.Headings" \
   "$TW_LINT" docs "$FIXTURES/invalid/title-case-heading.md"
@@ -203,6 +210,10 @@ expect_fail_contains "forbid Latin e.g." "Google.Latin" \
   "$TW_LINT" docs "$FIXTURES/invalid/prose-violations.md"
 expect_fail_contains "forbid Latin etc." "TechnicalWriting.LatinAndConnectors" \
   "$TW_LINT" docs "$FIXTURES/invalid/prose-violations.md"
+expect_fail_contains "forbid '+' connector inside Markdown table cell" "TechnicalWriting.LatinAndConnectors" \
+  "$TW_LINT" docs "$FIXTURES/invalid/table-prose-connectors.md"
+expect_fail_contains "forbid prose slash inside Markdown table cell" "TechnicalWriting.ProseSlashes" \
+  "$TW_LINT" docs "$FIXTURES/invalid/table-prose-connectors.md"
 expect_fail_contains "forbid optional plurals file(s)" "Google.OptionalPlurals" \
   "$TW_LINT" docs "$FIXTURES/invalid/prose-violations.md"
 expect_fail_contains "forbid parenthetical Note aside" "TechnicalWriting.ItalicAsides" \

@@ -6,7 +6,7 @@ agent instructions into end-user documentation, and synchronize all affected sur
 ## End-user documentation (`README.md` and `docs/`)
 
 - **Audience**: First-time users, less-technical operators, and daily practitioners of the tool or library.
-- **Single-file layout (small projects, ~100 to 200 lines)**:
+- **Single-file layout (small projects, roughly 100 to 200 lines)**:
   1. Two-to-three sentence opening summary stating what the software does and which platforms it targets.
   2. Minimal quick-start command block to reach a working state.
   3. Imperative task guides for core workflows.
@@ -15,11 +15,11 @@ agent instructions into end-user documentation, and synchronize all affected sur
   5. Focused troubleshooting for common environment or setup errors.
 - **Progressive Diátaxis layout (larger or multi-subsystem projects)**: Split strictly by reader intent when a single
   README would exceed roughly 200 to 250 lines:
-  - **Landing page and tutorial** (`README.md`, ~100 to 180 lines): Open with a plain-English summary, one-command
-    install (plus the three or four everyday flags), and a short "First 5 minutes" guided tour. Finish with a compact
-    documentation map and practical troubleshooting, omitting exhaustive flag tables and internal jargon.
+  - **Landing page and tutorial** (`README.md`, roughly 100 to 180 lines): Open with a plain-English summary,
+    one-command install (plus the three or four everyday flags), and a short "First 5 minutes" guided tour. Finish with
+    a compact documentation map and practical troubleshooting, and omit exhaustive flag tables and internal jargon.
   - **Task guides** (`docs/<workflow>.md`, typically 1 to 3 files): Plain-English How-to guides for daily workflows
-    (such as `docs/ide-guide.md` and `docs/customization.md`), free of internal architecture mechanics and large lookup
+    (such as `docs/ide-guide.md` and `docs/customization.md`) without internal architecture mechanics or large lookup
     tables.
   - **Unified reference** (`docs/reference.md`): One searchable lookup sheet holding all user-facing multi-column
     tables (flags, subcommands, keybindings, shortcuts, and tools) so returning users locate any fact in one `Ctrl+F`.
@@ -43,15 +43,15 @@ agent instructions into end-user documentation, and synchronize all affected sur
   24,000 bytes. Do not create `.agents/AGENTS.md` copies or `CLAUDE.md` symlinks. Focus on build and verification
   commands, core architectural invariants, safety boundaries, and links to scoped domain files.
 - **Scoped rules** (`.agents/rules/*.md`): Capped at 24,000 bytes per file with mandatory YAML frontmatter (`trigger`
-  set to `always_on`, `model_decision`, `glob`, or `manual`, non-empty `description`, and quoted `globs` whenever `*`
-  wildcards appear).
+  set to `always_on`, `model_decision`, `glob`, or `manual` plus a non-empty `description`). Quote `globs` whenever `*`
+  wildcards appear.
 - **Agent skills** (`skills/<name>/SKILL.md` and `.agents/skills/<name>/SKILL.md`):
   - Separate distributable end-user CLI operator skills (`skills/<name>/SKILL.md`) from contributor-only workflow
     skills (`.agents/skills/<name>/SKILL.md`).
-  - Conform to the `agentskills.io` specification: directory layout limited to `SKILL.md`, `scripts/`, `references/`,
-    and `assets/` (never place a `README.md` inside a skill directory), `SKILL.md` under 500 lines, `name` (`<= 64`
-    chars, lowercase single-hyphen `kebab-case` matching parent directory), third-person "what and when" `description`
-    (`<= 1024` chars), and 1-level-deep relative links into `references/`.
+  - Conform to the `agentskills.io` specification with directories limited to `SKILL.md`, `scripts/`, `references/`,
+    and `assets/` (never place a `README.md` inside a skill directory). Keep `SKILL.md` under 500 lines with a
+    lowercase single-hyphen `kebab-case` `name` (`<= 64` chars) matching its parent directory, a third-person "what and
+    when" `description` (`<= 1024` chars), and 1-level-deep relative links into `references/`.
 
 ## LLM index (`llms.txt`)
 
@@ -59,7 +59,8 @@ agent instructions into end-user documentation, and synchronize all affected sur
   1. `# <project-name>` title followed by a `> ...` single-sentence blockquote summary.
   2. `## Overview` and `## Quick start`.
   3. `## CLI command tree` (or public API surface) and `## CLI flags and environment variables`.
-  4. `## Architecture and modular packages`, `## Key design invariants`, and `## References`.
+  4. `## Architecture and modular packages` (or `## Architecture and modular layout`), `## Key design invariants`, and
+     `## References`.
 
 ## Change request and pull request descriptions
 
@@ -95,8 +96,8 @@ agent instructions into end-user documentation, and synchronize all affected sur
   module docstrings.
 - **Line wrapping**: Wrap source-code doc comments and prose implementation comments at 80 columns so they render
   cleanly in CLI doc viewers (`go doc`, `rustdoc`, `pydoc`) and side-by-side change-request diffs.
-- **Implementation comments**: Explain non-obvious constraints, invariants, or protocol quirks ("why"), never line-by-
-  line restatements of syntax ("what").
+- **Implementation comments**: Explain non-obvious constraints, invariants, or protocol quirks ("why"), never
+  line-by-line restatements of syntax ("what").
 - **Review comments**: Critique code on falsifiable engineering principles; prefix non-blocking polish with `Nit:`.
 
 ## Git commit messages (Chris Beams' 7 rules)

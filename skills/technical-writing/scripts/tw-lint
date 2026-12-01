@@ -50,7 +50,7 @@ Usage:
   tw-lint doctor
 
 Subcommands:
-  docs       Lint Markdown files, llms.txt, and .github YAML templates (default)
+  docs       Lint Markdown files, llms.txt, and .github YAML files (default)
   commit     Validate Git commit messages against Chris Beams' 50/72 imperative rules
   pr         Validate pull request title and Markdown body description
   setup      Install npm AST dependencies and sync the offline Vale Google style package
@@ -60,7 +60,7 @@ Options for 'docs':
   --config <path>   Explicit .tw-lint.yaml project override file
   --vocab <path>    Extra newline-delimited proper-noun vocabulary file (repeatable)
   --exclude <glob>  Glob pattern to skip during directory discovery (repeatable)
-  --strict          Report suggestion- and warning-level Vale prose heuristics
+  --strict          Report suggestion-level and warning-level Vale prose heuristics
   -h, --help        Show this help text
 EOF
 }
@@ -68,7 +68,8 @@ EOF
 require_bin() {
   local bin_name="$1"
   if ! command -v "$bin_name" >/dev/null 2>&1; then
-    echo "error: required binary '$bin_name' not found on PATH (run '$SCRIPT_DIR/tw-lint setup' or install via mise)" >&2
+    echo "error: required binary '$bin_name' not found on PATH" \
+      "(run '$SCRIPT_DIR/tw-lint setup' or install via mise)" >&2
     return 1
   fi
 }
@@ -265,11 +266,13 @@ cmd_docs() {
   mkdir -p "$vale_tmp/styles/config/vocabularies/Merged"
   ln -s "$VALE_ASSETS_DIR/styles/Google" "$vale_tmp/styles/Google"
 
-  cat "$VALE_ASSETS_DIR/styles/config/vocabularies/Base/accept.txt" > "$vale_tmp/styles/config/vocabularies/Merged/accept.txt"
-  if [ -f "$VALE_ASSETS_DIR/styles/config/vocabularies/Base/reject.txt" ]; then
-    cat "$VALE_ASSETS_DIR/styles/config/vocabularies/Base/reject.txt" > "$vale_tmp/styles/config/vocabularies/Merged/reject.txt"
+  local base_vocab_dir="$VALE_ASSETS_DIR/styles/config/vocabularies/Base"
+  local merged_vocab_dir="$vale_tmp/styles/config/vocabularies/Merged"
+  cat "$base_vocab_dir/accept.txt" > "$merged_vocab_dir/accept.txt"
+  if [ -f "$base_vocab_dir/reject.txt" ]; then
+    cat "$base_vocab_dir/reject.txt" > "$merged_vocab_dir/reject.txt"
   else
-    : > "$vale_tmp/styles/config/vocabularies/Merged/reject.txt"
+    : > "$merged_vocab_dir/reject.txt"
   fi
 
   local extra_vocab_words_file="$tmp_dir/extra_vocab.txt"
@@ -287,7 +290,9 @@ cmd_docs() {
   [ "$strict" = "true" ] && min_level="suggestion"
 
   local run_json="$tmp_dir/run.json"
-  run_helper prepare-run "$discovery_json" "$VALE_ASSETS_DIR/.vale.ini" "$VALE_ASSETS_DIR" "$vale_tmp" "$min_level" "$extra_vocab_words_file" "$run_json"
+  run_helper prepare-run \
+    "$discovery_json" "$VALE_ASSETS_DIR/.vale.ini" "$VALE_ASSETS_DIR" \
+    "$vale_tmp" "$min_level" "$extra_vocab_words_file" "$run_json"
 
   local -a vale_targets=()
   while IFS= read -r line; do
@@ -314,7 +319,8 @@ cmd_docs() {
     [ "$vale_rc" -ne 0 ] && overall_rc=1
   fi
 
-  if ! lychee --config "$LYCHEE_CONFIG" --offline --include-fragments=anchor-only --no-ignore --hidden --no-progress "${md_files[@]}"; then
+  if ! lychee --config "$LYCHEE_CONFIG" --offline \
+       --include-fragments=anchor-only --no-ignore --hidden --no-progress "${md_files[@]}"; then
     overall_rc=1
   fi
 

@@ -61,20 +61,20 @@ Apply **progressive disclosure** when choosing between a single-file README and 
   vertical bulleted list introduced by a short lead-in sentence. State the category in the lead sentence and place the
   specific items strictly in the bullets (progressive disclosure without redundancy).
 - **Atomic list items (one item per leaf bullet)**: Keep every leaf bullet focused on one discrete change, component, or
-  rule rather than stuffing a multi-item paragraph behind a `-` marker. When grouping two or more distinct packages,
-  files, or behaviors under a theme, make the parent bullet a category stem (`- **Group**:`) and give each item its own
-  indented sub-bullet (capping list depth at two levels in change requests and three levels in reference docs).
-- **User readability versus internal mechanics (relocate, never drop)**: Keep user-facing guides in plain English,
-  free of internal variable names, AST S-expressions, RPC protocols, build-cache plumbing, or hex-code walls. When
+  rule rather than stuffing a multi-item paragraph behind a `-` marker. When grouping multiple packages, files, or
+  behaviors under a theme, make the parent bullet a category stem (`- **Group**:`) with one indented sub-bullet per
+  item. Cap list depth at two levels in change requests and three levels in reference docs.
+- **User readability versus internal mechanics (relocate, never drop)**: Keep user-facing guides in plain English
+  without internal variable names, AST S-expressions, RPC protocols, build-cache plumbing, or hex-code walls. When
   trimming implementation jargon from `README.md` or user guides, relocate those facts into `docs/*-architecture.md` or
-  `CONTRIBUTING.md` so no engineering knowledge is lost.
+  `CONTRIBUTING.md` to preserve all engineering context.
 - **Zero aspirational documentation**: Document only behavior verified against the current codebase.
 
 ## Principle V: typography and formatting restraint
 
-- **One format per span**: Never combine bold, italics, code font, or hyperlinks on the same text (clickable code
-  references such as `` [`embed.go`](embed.go) `` are allowed, whereas bolded code, italic code, bolded links, italic
-  links, and bold-italics are forbidden).
+- **One format per span**: Never combine bold, italics, code font, or hyperlinks on the same text. Clickable code
+  references such as `` [`embed.go`](embed.go) `` remain valid, whereas bold or italic code, bold or italic links, and
+  bold-italics violate this rule.
 - **Strict role separation**:
   - **Code font**: Use backticks strictly for literal code, CLI commands, flags, file paths, configuration keys, and
     keyboard shortcuts. Keep sentence punctuation outside backticks, and always backtick `snake_case` identifiers.
@@ -82,13 +82,14 @@ Apply **progressive disclosure** when choosing between a single-file README and 
     (`:`). Never follow a run-in heading with a dash, never bold mid-sentence clauses, and never bold first-column
     table cells in user or contributor documentation.
   - **Italics**: Use `*...*` or `_..._` strictly when defining a term on first use or citing standalone work titles.
-- **Headings**: Use sentence case for all titles, headings, and table column headers (capitalizing only the first word
-  and proper nouns), omit trailing punctuation, surround every heading with blank lines, and never leave a heading
-  empty before a sibling heading.
+- **Headings**: Use sentence case for all titles, headings, and table column headers. Capitalize only the first word and
+  proper nouns, omit trailing punctuation, surround every heading with blank lines, and never leave a heading empty
+  before a sibling heading.
 - **No horizontal section dividers**: Never place `---` thematic breaks between sections; headings provide hierarchy.
 - **No decorative symbols, abbreviations, or prose connectors**:
   - Omit decorative emojis and GitHub shortcodes.
-  - Write "for example" or "such as", "that is", "and more", and "versus" instead of `e.g.`, `i.e.`, `etc.`, or `vs.`.
+  - Write "for example" or "such as" instead of `e.g.`, "that is" instead of `i.e.`, "and more" instead of `etc.`, and
+    "versus" instead of `vs.`.
   - Write plain verbs ("maps to", "resolves to", "takes precedence over") instead of ASCII or LaTeX arrows.
   - Write "or" and "and" instead of slashes (`/`), ampersands (`&`), or plus signs (`+`) in prose.
 - **Clean punctuation and lists**:

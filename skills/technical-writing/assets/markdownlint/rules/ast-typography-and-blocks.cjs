@@ -162,7 +162,8 @@ const twNoStackedFormatting = {
           const idx = stack.lastIndexOf("link");
           if (idx >= 0) stack.splice(idx, 1);
         } else if (child.type === "code_inline") {
-          // Allow [`code`](url) clickable code references, but forbid bold+code and italic+code
+          // Allow [`code`](url) clickable code references, while forbidding
+          // bold or italic inline code.
           const forbiddenOuter = stack.find((k) => k === "bold" || k === "italic");
           if (forbiddenOuter && reportedLine !== lineNum) {
             reportedLine = lineNum;
@@ -180,7 +181,7 @@ const twNoStackedFormatting = {
 
 const twTableHygiene = {
   names: ["tw-table-hygiene"],
-  description: "Enforce multi-column tables and unbolded first-column cells in user/contributor docs",
+  description: "Enforce multi-column tables and unbolded first-column cells in user and contributor docs",
   tags: ["tables", "typography"],
   parser: "markdownit",
   function: function twTableHygieneRule(params, onError) {
@@ -231,7 +232,8 @@ const twTableHygiene = {
               kids[0].type === "strong_open" &&
               kids[kids.length - 1].type === "strong_close"
             ) {
-              // Ensure strong_open at 0 closes at the very end rather than closing and reopening
+              // Ensure strong_open at index 0 closes at the end rather than
+              // closing and reopening mid-cell.
               let depth = 0;
               let closesAtEnd = true;
               for (let k = 0; k < kids.length; k++) {
@@ -401,7 +403,7 @@ const twFencedSyntax = {
 
 const twAgentFrontmatter = {
   names: ["tw-agent-frontmatter"],
-  description: "Enforce AGENTS.md/.agents budgets, frontmatter JSON Schemas, and agentskills.io constraints",
+  description: "Enforce AGENTS.md and .agents budgets, frontmatter JSON Schemas, and agentskills.io constraints",
   tags: ["agents", "frontmatter"],
   parser: "markdownit",
   function: function twAgentFrontmatterRule(params, onError) {
@@ -425,7 +427,9 @@ const twAgentFrontmatter = {
       if (nonEmptyLines > MAX_ROOT_AGENTS_LINES) {
         onError({
           lineNumber: 1,
-          detail: `Root AGENTS.md exceeds ${MAX_ROOT_AGENTS_LINES}-line budget (${nonEmptyLines} lines); move deep specs to docs/ or .agents/rules/.`
+          detail:
+            `Root AGENTS.md exceeds ${MAX_ROOT_AGENTS_LINES}-line budget (${nonEmptyLines} lines); ` +
+            "move deep specs to docs/ or .agents/rules/."
         });
       }
       if (rawBytes > MAX_SCOPED_RULE_BYTES) {
@@ -453,7 +457,9 @@ const twAgentFrontmatter = {
     if (isSkillDoc && allLines >= MAX_SKILL_LINES) {
       onError({
         lineNumber: 1,
-        detail: `SKILL.md exceeds ${MAX_SKILL_LINES}-line agentskills.io budget (${allLines} lines); move detail into references/.`
+        detail:
+          `SKILL.md exceeds ${MAX_SKILL_LINES}-line agentskills.io budget (${allLines} lines); ` +
+          "move detail into references/."
       });
     }
 
@@ -526,7 +532,8 @@ const twAgentFrontmatter = {
         }
       }
 
-      // Enforce 1-level-deep references/ links per agentskills.io progressive disclosure best practices
+      // Enforce 1-level-deep references/ links per agentskills.io progressive
+      // disclosure rules.
       for (const tok of params.parsers.markdownit.tokens) {
         if (tok.type !== "inline" || !Array.isArray(tok.children)) continue;
         for (const child of tok.children) {

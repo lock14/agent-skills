@@ -6,8 +6,11 @@ const YAML = require("yaml");
 
 const PERSONAL_PATH_RE =
   /(?<![A-Za-z0-9_.-])(\/home\/[a-z0-9_-]+|\/Users\/[a-z0-9_-]+|C:(?:\\+|\/)Users(?:\\+|\/)[a-z0-9_-]+)/i;
-const EMOJI_RE =
-  /([\u{1F300}-\u{1FAFF}\u26A1\u2705\u2728\u274C\u{1F6AB}]|:(?:white_check_mark|x|rocket|sparkles|warning|tada|fire|bulb|memo|hammer|wrench|bug|zap):)/u;
+const EMOJI_RE = new RegExp(
+  "([\\u{1F300}-\\u{1FAFF}\\u26A1\\u2705\\u2728\\u274C\\u{1F6AB}]|" +
+    ":(?:white_check_mark|x|rocket|sparkles|warning|tada|fire|bulb|memo|hammer|wrench|bug|zap):)",
+  "u"
+);
 
 function globToRegExp(glob) {
   const norm = String(glob || "").replace(/\\/g, "/").replace(/^\.\//, "");
@@ -116,7 +119,8 @@ function cmdDiscover(configFile, cliExcludesJson, targetsJson, outJson) {
       }
       if (/^(?:\.agents\/)?skills\/[^/]+\/README\.md$/.test(relPath)) {
         structuralErrors.push(
-          `${fullPath}:1: [tw-skill-layout] do not place README.md inside a skill directory (agentskills.io); use SKILL.md and references/`
+          `${fullPath}:1: [tw-skill-layout] do not place README.md inside ` +
+            "a skill directory (agentskills.io); use SKILL.md and references/"
         );
       }
 
@@ -153,7 +157,8 @@ function cmdDiscover(configFile, cliExcludesJson, targetsJson, outJson) {
       const norm = abs.replace(/\\/g, "/");
       if (/\/skills\/[^/]+\/README\.md$/.test(norm)) {
         structuralErrors.push(
-          `${abs}:1: [tw-skill-layout] do not place README.md inside a skill directory (agentskills.io); use SKILL.md and references/`
+          `${abs}:1: [tw-skill-layout] do not place README.md inside ` +
+            "a skill directory (agentskills.io); use SKILL.md and references/"
         );
       }
       if (/\/\.agents\/AGENTS\.md$/.test(norm)) {
@@ -206,7 +211,8 @@ function cmdPrepareRun(
     "heading_exceptions.txt"
   );
 
-  // Copy TechnicalWriting YAML rules into ephemeral dir and synthesize Headings.yml with merged exceptions
+  // Copy TechnicalWriting YAML rules into the ephemeral directory and
+  // synthesize Headings.yml with merged capitalization exceptions.
   const twSrcDir = path.join(valeAssetsDir, "styles", "TechnicalWriting");
   const twDstDir = path.join(valeTmpDir, "styles", "TechnicalWriting");
   fs.mkdirSync(twDstDir, { recursive: true });
@@ -252,7 +258,8 @@ function cmdPrepareRun(
   };
   fs.writeFileSync(path.join(twDstDir, "Headings.yml"), YAML.stringify(headingsDoc));
 
-  // Only append non-homograph single-case tokens to Vocab/accept.txt; d.vocabWords works cleanly in Headings.yml
+  // Keep base tokens in accept.txt while routing per-project d.vocabWords
+  // strictly into Headings.yml exceptions.
   let updatedIni = fs
     .readFileSync(baseValeIni, "utf8")
     .replace(/^StylesPath\s*=.*$/m, `StylesPath = ${path.join(valeTmpDir, "styles")}`)

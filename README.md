@@ -1,8 +1,8 @@
 # Agent skills collection
 
-Reusable, cross-project AI coding agent skills under `skills/<name>/` conforming to the `agentskills.io` standard for
-Antigravity, Claude Code, Codex, Cursor, and Gemini CLI across Linux, macOS, and Windows Subsystem for Linux. Each
-skill pairs progressive-disclosure instructions with off-the-shelf deterministic linters rather than custom parsers.
+This repository packages reusable, cross-project AI coding agent skills under `skills/<name>/` conforming to the
+`agentskills.io` standard. Skills target Antigravity, Claude Code, Codex, Cursor, and Gemini CLI. Scripts run on Linux,
+macOS, and Windows Subsystem for Linux using off-the-shelf deterministic linters rather than custom parsers.
 
 ## Quick start
 
@@ -30,10 +30,9 @@ npx skills add lock14/agent-skills
 ## Managing skills across AI coding agents (`bin/skills`)
 
 `bin/skills` discovers every `skills/<skill-name>/SKILL.md` directory in this repository and hydrates offline assets
-before deployment. Run `list` to inspect available skills, `show` to print a `SKILL.md` file to `stdout`, `install` to
-deploy `--all` skills by default or a `--skill` subset into a global agent directory or explicit `--dir` path, and
-`uninstall` to remove installed skills and backups. Pass `--force` to overwrite an existing installation while keeping
-up to three `.bak.<timestamp>` backups, or pass `--link` to create symbolic links during local skill authoring:
+before deployment. Run `list` or `show` to inspect skills, and run `install` or `uninstall` to manage `--all` skills or
+a `--skill` subset inside an agent directory or `--dir` path. Pass `--force` to overwrite an installation while
+retaining up to three `.bak.<timestamp>` backups, or pass `--link` to symlink live local edits:
 
 ```bash
 # Inspect available skills or print a specific SKILL.md to stdout
@@ -58,7 +57,7 @@ up to three `.bak.<timestamp>` backups, or pass `--link` to create symbolic link
 | `install [agent]` | Installs skills to `agents` (`$HOME/.agents/skills`), `antigravity` (`$HOME/.gemini/config/skills`), `claude`, `codex`, `cursor`, or `gemini` |
 | `uninstall [agent]` | Removes installed skills and `.bak.*` backups from the selected agent target |
 | `--skill <name[,name...]>` | Scopes `install` or `uninstall` to specific skills; repeatable |
-| `--all` | Operates on every skill in `skills/*/`; default when `--skill` is omitted |
+| `--all` | Operates on every skill in `skills/*/`; default without `--skill` |
 | `--dir <path>` | Installs to or uninstalls from an explicit `<path>/<skill-name>` root |
 | `--force` | Replaces existing skill directories after creating up to three `.bak.<timestamp>` backups |
 | `--link` | Installs each skill as a symbolic link to `skills/<skill-name>` for live local edits |
@@ -69,9 +68,8 @@ up to three `.bak.<timestamp>` backups, or pass `--link` to create symbolic link
 `skills/technical-writing/scripts/tw-lint` resolves its bundled `assets/` directory via `BASH_SOURCE[0]`, merges
 optional per-project `.tw-lint.yaml` settings inside `${TMPDIR:-/tmp}`, and validates documentation, pull requests, and
 commits without mutating target repositories. Run `setup` once to initialize local caches and `doctor` to verify binary
-readiness; run `docs` with optional `--config`, `--vocab`, `--exclude`, or `--strict` flags to lint repository
-documentation; and run `commit` or `pr` with `--file`, `--stdin`, `--title`, or `--body-file` before creating commits
-or pull requests:
+readiness. Run `docs` with `--config`, `--vocab`, `--exclude`, or `--strict` to lint repository files. Run `commit` or
+`pr` with `--file`, `--stdin`, `--title`, or `--body-file` before submitting changes:
 
 ```bash
 # Initialize offline style caches and verify required binaries
@@ -97,12 +95,12 @@ or pull requests:
 
 | Subcommand or flag | Target surface | Deterministic verification behavior |
 | :--- | :--- | :--- |
-| `docs [paths...]` | `*.md`, `llms.txt`, `.github/*.yml` | Runs path and emoji hygiene, `markdownlint-cli2` AST and schema rules, `vale`, and `lychee` |
+| `docs [paths...]` | `*.md`, `llms.txt`, `.github/**/*.yml` | Runs path and emoji hygiene on all discovered files, plus `markdownlint-cli2`, `vale`, and `lychee` on Markdown files |
 | `docs --config <path>` | `.tw-lint.yaml` | Loads explicit project vocabulary, exclusions, and rule overrides |
 | `docs --vocab <path>` | Heading proper nouns | Appends newline-delimited proper nouns to heading capitalization exceptions |
 | `docs --exclude <glob>` | Directory discovery | Skips matching relative or absolute paths; repeatable |
 | `docs --strict` | `*.md` prose | Lowers Vale `MinAlertLevel` from `error` to `suggestion` |
-| `commit [rev \| --file \| --stdin]` | Git commit messages | Enforces Chris Beams 50/72 imperative rules via `committed` plus path and emoji hygiene |
+| `commit [rev \| --file \| --stdin]` | Git commit messages | Enforces Chris Beams' 50/72 imperative rules via `committed` plus path and emoji hygiene |
 | `pr [--title] [--body-file \| --stdin]` | Change request and PR titles and bodies | Checks imperative title up to 72 characters, `## Summary` and `## Verification`, unwrapped prose (`MD013` off), atomic leaf bullets (`tw-atomic-bullets`), and scannable sentence limits |
 | `setup [--force]` | Toolchain and caches | Installs `markdownlint-cli2`, `yaml`, and `ajv` and syncs the Vale `Google` style package |
 | `doctor` | Environment readiness | Verifies `node`, `vale`, `lychee`, `committed`, `markdownlint-cli2`, and cached `Google` styles |
@@ -112,11 +110,11 @@ or pull requests:
 
 | Category | Off-the-shelf engine | Enforced invariants |
 | :--- | :--- | :--- |
-| Markdown structure and width | `markdownlint-cli2` | 120-column line limit on tracked docs (`MD013` disabled for `pr` web reflow), blank lines around blocks, tagged code fences (`MD040`), `#`-prefixed headings |
-| AST typography, lists, and tables | `markdownlint-cli2` + `markdown-it` | Zero `---` dividers, one format per span, atomic leaf bullets and bounded list depth (`tw-atomic-bullets`), unbolded first-column table cells, 2+ table columns, `:` after bold run-in headings, backticked `snake_case` |
-| Embedded snippets and schemas | `markdownlint-cli2` + `yaml` + `ajv` | Valid `json` and `yaml` code blocks, `AGENTS.md` (`<= 150` lines) and `.agents/rules/` (`<= 24 KB`) budgets, `agentskills.io` `SKILL.md` frontmatter, 1-level `references/` links |
-| README on-ramp boundaries | `markdownlint-cli2` + `markdown-it` | Configurable `tw-readme-onramp` defaults on `README.md`: `<= 300` lines, `<= 25` rows per table, zero directory trees (`├──` or `└──`), and zero maintainer-only headings (`Architecture overview`, `Repository layout`, `Development and testing`) |
-| Prose diction and headings | `vale` (`Google` + `TechnicalWriting`) | Sentence-case headings, zero Latin abbreviations, `file(s)`, prose slashes, arrows, emojis, asides, buzzwords, or personal paths; sentence-length (`>35` words) and comma-list (`>5` commas) heuristics (`--strict` suggestion, `pr` error) |
+| Markdown structure and width | `markdownlint-cli2` | 120-column line limit on tracked docs (`MD013` off for `pr` web reflow), blank lines around blocks, tagged code fences (`MD040`), and `#`-prefixed headings |
+| AST typography, lists, and tables | `markdownlint-cli2` and `markdown-it` | Enforces zero `---` dividers, one format per span, `:` after bold run-in headings, and backticked `snake_case`. Requires atomic leaf bullets (`tw-atomic-bullets`) and multi-column tables with unbolded first-column cells |
+| Embedded snippets and schemas | `markdownlint-cli2`, `yaml`, and `ajv` | Valid `json` and `yaml` code blocks, `AGENTS.md` (`<= 150` lines) and `.agents/rules/` (`<= 24 KB`) budgets, `agentskills.io` `SKILL.md` frontmatter, and 1-level `references/` links |
+| README on-ramp boundaries | `markdownlint-cli2` and `markdown-it` | Configurable `tw-readme-onramp` defaults on `README.md`: `<= 300` lines, `<= 25` rows per table, zero directory trees (`├──` or `└──`), and zero maintainer-only headings (`Architecture overview`, `Repository layout`, `Development and testing`) |
+| Prose diction and headings | `vale` (`Google` and `TechnicalWriting`) | Enforces sentence-case headings and forbids Latin abbreviations, `file(s)` plurals, prose slashes, symbolic connectors, and arrows. Blocks emojis, asides, buzzwords, and personal paths, while checking sentence length (`>35` words) and comma lists (`>5` commas) |
 | Offline links and anchors | `lychee` | Every relative file link and intra-file or cross-file GitHub `#anchor` slug resolves on disk |
 | Commit and PR hygiene | `committed` | Imperative, capitalized, unpunctuated subject targeting 50 characters (hard cap 72) and 72-column body |
 

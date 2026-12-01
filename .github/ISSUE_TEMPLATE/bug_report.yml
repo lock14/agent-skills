@@ -21,7 +21,9 @@ body:
     id: environment
     attributes:
       label: Operating system and agent environment
-      description: Operating system, shell, and AI coding agent (such as Ubuntu 24.04 amd64 with Antigravity or macOS arm64 with Claude Code).
+      description: >-
+        Operating system, shell, and AI coding agent (such as Ubuntu 24.04 amd64 with Antigravity or macOS arm64 with
+        Claude Code).
       placeholder: Linux x86_64, Bash 5.2, Antigravity
     validations:
       required: true
@@ -30,7 +32,7 @@ body:
     id: revision
     attributes:
       label: Commit SHA or version
-      description: Output of `git rev-parse --short HEAD` in agent-skills.
+      description: Output of `git rev-parse --short HEAD` in `agent-skills`.
       placeholder: commit a1b2c3d
     validations:
       required: false
