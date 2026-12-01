@@ -22,7 +22,7 @@ exclude:
   - ".agents/skills/mono-tui-design/references/**"
   - "CHANGELOG.md"
 
-# Bullet prefixes exempted from prose/stacking checks because they quote upstream specs verbatim
+# Bullet prefixes exempted from prose and stacking checks because they quote upstream specs verbatim
 verbatim_quote_prefixes:
   - "**Original**:"
   - "**Original:**"

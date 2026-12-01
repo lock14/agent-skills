@@ -12,34 +12,34 @@ All contributions must uphold four core invariants:
   directory name, and a third-person "what and when" `description`, plus optional `scripts/`, 1-level-deep conditional
   `references/`, and `assets/`. Never place a `README.md`, `Makefile`, or test fixture inside `skills/<skill-name>/`.
 - **Off-the-shelf verification over custom parsers**: Delegate prose scoping to `vale` via its Goldmark AST, Markdown
-  structure and token nesting to `markdownlint-cli2` via `markdown-it` tokens, YAML and JSON Schema validation to
-  `yaml` and `ajv`, offline link and `#anchor` checks to `lychee`, commit checks to `committed`, shell analysis to
-  `shellcheck`, and workflow checks to `actionlint`. Never write regular-expression Markdown or YAML parsers.
+  structure and token nesting to `markdownlint-cli2` via `markdown-it` tokens, and YAML or JSON Schema validation to
+  `yaml` and `ajv`. Delegate offline link and `#anchor` checks to `lychee`, commit checks to `committed`, shell
+  analysis to `shellcheck`, and workflow checks to `actionlint`, never regular-expression Markdown or YAML parsers.
 - **Working-directory-independent, zero-mutation execution**: Executable helpers under `skills/*/scripts/` and `bin/`
   must resolve sibling `assets/` directories via `BASH_SOURCE[0]` rather than `$PWD`. Any merged configuration or
   runtime workspace must live inside an ephemeral `${TMPDIR:-/tmp}` directory cleaned up via `trap`, leaving both
   `<skill-dir>` and target repositories untouched.
 - **Portability and backup safety**: Never commit personal user paths such as `/home/<user>`, `/Users/<user>`, or
   `C:\Users\<user>` outside negative test fixtures. Skill installations via `bin/skills install --force` must stage
-  copies before replacement and retain at most `MaxBackups = 3` timestamped `.bak.<timestamp>` backups per skill.
+  copies before replacement and retain at most `MAX_BACKUPS=3` timestamped `.bak.<timestamp>` backups per skill.
 
 ## Architecture and modular layout
 
 ```mermaid
 flowchart TD
-    subgraph Repo ["agent-skills Repository Root"]
+    subgraph Repo ["agent-skills repository root"]
         CLI["bin/skills\n(list, show, install, uninstall)"]
-        Make["Makefile & .mise.toml\n(setup, lint, test, check)"]
-        Tests["tests/run_tests.sh\n(valid & invalid fixtures)"]
-        Gov[".github/ Workflows & Templates\n(CI, Security, Dependabot)"]
+        Make["Makefile and .mise.toml\n(setup, lint, test, check)"]
+        Tests["tests/run_tests.sh\n(valid and invalid fixtures)"]
+        Gov[".github/ workflows and templates\n(CI, Security, Dependabot)"]
     end
 
-    subgraph Skills ["skills/ Distributable Container"]
+    subgraph Skills ["skills/ distributable container"]
         TW["skills/technical-writing/\n(SKILL.md, scripts/tw-lint, references/, assets/)"]
         Next["skills/<future-skill>/\n(SKILL.md, scripts/, references/, assets/)"]
     end
 
-    subgraph Targets ["Agent Skill Destinations"]
+    subgraph Targets ["Agent skill destinations"]
         AgentsDir["~/.agents/skills/<name>"]
         AGYDir["~/.gemini/config/skills/<name>"]
         ClaudeDir["~/.claude/skills/<name>"]
@@ -62,8 +62,8 @@ agent-skills/
 ├── .gitattributes                  # LF normalization and archive export-ignore rules
 ├── .gitignore                      # Ignores node_modules, cached Vale packages, and *.bak.*
 ├── .mise.toml                      # Reproducible CLI toolchain (vale, lychee, committed, node, shellcheck, actionlint)
-├── .tw-lint.yaml                   # Excludes tests/fixtures/** during repository self-linting
-├── .github/                        # CI and Security workflows, Dependabot, and Issue or PR templates
+├── .tw-lint.yaml                   # Excludes tests/fixtures/** and promotes strict prose checks on this repo
+├── .github/                        # CI and security workflows, Dependabot, and issue or PR templates
 ├── AGENTS.md                       # Concise (< 150 lines) agent constitution for this repository
 ├── CONTRIBUTING.md                 # Human contributor guide and how-to workflows
 ├── LICENSE                         # Apache License 2.0
@@ -75,7 +75,7 @@ agent-skills/
 │   └── skills                      # Cross-agent skill discovery, stdout viewer, installer, and uninstaller
 ├── skills/                         # Pure container of self-contained Agent Skills
 │   └── technical-writing/          # Technical writing skill and deterministic linter bundle
-│       ├── SKILL.md                # Progressive-disclosure playbook (Author, Audit, Commit & PR modes)
+│       ├── SKILL.md                # Progressive-disclosure playbook (author, audit, and commit or PR modes)
 │       ├── scripts/
 │       │   └── tw-lint             # Read-only orchestrator wrapping markdownlint-cli2, vale, lychee, committed
 │       ├── references/             # On-demand guides (style-guide.md, surfaces.md, overrides-and-sync.md)
@@ -140,6 +140,10 @@ agent-skills/
 
 ### Developer Makefile targets
 
+Run `make setup` once to hydrate toolchains and offline style caches, then run `make check` (`make lint` followed by
+`make test`) before every commit. Pass `AGENT=<target>` (default `agents`) and optional `SKILL=<name>` to `make install`
+or `make uninstall` when testing local agent deployments:
+
 | Target | Command | Description |
 | :--- | :--- | :--- |
 | `make list` | `./bin/skills list` | Lists all skills in `skills/*/` with descriptions |
@@ -147,8 +151,8 @@ agent-skills/
 | `make lint` | `shellcheck`, `actionlint`, and `tw-lint docs .` | Runs shell, workflow, Markdown, prose, schema, and link checks |
 | `make test` | `./tests/run_tests.sh` | Runs installer lifecycle, governance, and positive and negative rule suites |
 | `make check` | `make lint` and `make test` | Runs the complete verification pipeline |
-| `make install` | `./bin/skills install $(AGENT) --all --force` | Installs skills to `$HOME/.agents/skills` (override `AGENT` or `SKILL`) |
-| `make uninstall` | `./bin/skills uninstall $(AGENT) --all` | Removes installed skills and `.bak.*` backups |
+| `make install` | `./bin/skills install $(AGENT) [--skill \| --all] --force` | Installs all skills or `SKILL=<name>` into the `AGENT` target |
+| `make uninstall` | `./bin/skills uninstall $(AGENT) [--skill \| --all]` | Removes installed skills and `.bak.*` backups from `AGENT` |
 | `make help` | Target list | Prints available developer targets |
 
 ## Coding, workflow, and documentation standards
@@ -160,8 +164,9 @@ agent-skills/
 - **GitHub Actions security**: Declare least-privilege `permissions:` (`contents: read` by default), bind untrusted
   `${{ github.event.* }}` values through `env:` variables rather than interpolating them inside `run:` scripts, and
   validate all workflows with `actionlint`.
-- **Mandatory surface synchronization**: Whenever skills, CLI flags, lint rules, or directory layouts change, update
-  `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `llms.txt`, and affected `SKILL.md` files in the same pull request.
+- **Mandatory surface synchronization**: Update all coupled documentation surfaces in the same pull request whenever
+  skills, CLI flags, lint rules, or layouts change. Keep `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `SECURITY.md`,
+  `llms.txt`, and `skills/*/SKILL.md` synchronized.
 
 ## Pre-completion verification and pull request guidelines
 
@@ -172,9 +177,9 @@ make setup
 make check
 ```
 
-1. **Imperative commits**: Follow Chris Beams' 7 rules: write an imperative, capitalized, unpunctuated subject of 50
-   characters or fewer (hard cap 72), separated by a blank line from a 72-column body explaining why you made the
-   change. Validate locally via `./skills/technical-writing/scripts/tw-lint commit HEAD`.
+1. **Imperative commits**: Follow Chris Beams' 7 rules with an imperative, capitalized, unpunctuated subject of 50
+   characters or fewer (hard cap 72). Separate the subject with a blank line from a 72-column body explaining why you
+   made the change, and validate locally via `./skills/technical-writing/scripts/tw-lint commit HEAD`.
 2. **Path hygiene**: Confirm `git diff` introduces zero personal user paths or untracked temporary files.
 3. **Pull request template**: Complete `.github/PULL_REQUEST_TEMPLATE.md` covering `## Summary`, the design checklist,
    and `## Verification`, and update the PR body via `gh pr edit` if follow-up commits alter scope.

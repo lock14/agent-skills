@@ -7,8 +7,8 @@
 
 `github.com/lock14/agent-skills` packages portable Agent Skills inside `skills/<skill-name>/` alongside the `bin/skills`
 cross-agent installer. Each skill pairs progressive-disclosure Markdown instructions (`SKILL.md` and `references/`)
-with PWD-independent, zero-mutation verification scripts powered by off-the-shelf tools (`vale`, `markdownlint-cli2`,
-`lychee`, `committed`, `shellcheck`, and `actionlint`).
+with working-directory-independent, zero-mutation verification scripts powered by off-the-shelf tools (`vale`,
+`markdownlint-cli2`, `lychee`, `committed`, `shellcheck`, and `actionlint`).
 
 ## Quick start
 
@@ -34,17 +34,17 @@ make setup
 - `./bin/skills install [agent]`: Hydrates skill assets and installs all skills (`--all`, default) or selected skills
   (`--skill <name[,name...]>`) into `agents` (`~/.agents/skills`), `antigravity` (`~/.gemini/config/skills`), `claude`
   (`~/.claude/skills`), `codex` (`~/.codex/skills`), `cursor` (`~/.cursor/skills`), `gemini` (`~/.gemini/skills`), or
-  `--dir <path>`. Supports `--force` (retaining up to 3 `.bak.<timestamp>` backups) and `--link` (symbolic links).
+  `--dir <path>`. Supports `--force` (retaining up to three `.bak.<timestamp>` backups) and `--link` (symbolic links).
 - `./bin/skills uninstall [agent]`: Removes installed skill directories and `.bak.*` backups from the selected target.
-- `./skills/technical-writing/scripts/tw-lint [docs] [paths...]`: Runs raw path and emoji hygiene, `markdownlint-cli2`
-  CommonMark/GFM AST (`tw-readme-onramp` included) and JSON Schema checks, `vale` (`Google` + `TechnicalWriting` prose
-  rules), and offline `lychee` relative path and `#anchor` slug checks without mutating the skill folder or target
-  repository.
+- `./skills/technical-writing/scripts/tw-lint [docs] [paths...]`: Runs personal-path and emoji hygiene across `*.md`,
+  `llms.txt`, and `.github/**/*.yml`, plus `markdownlint-cli2` CommonMark and GFM AST (`tw-readme-onramp` and JSON
+  Schema rules), `vale` (`Google` and `TechnicalWriting` prose rules), and offline `lychee` link and `#anchor` checks on
+  Markdown files without mutating the skill directory or target repository.
 - `./skills/technical-writing/scripts/tw-lint commit [revspec | --file <path> | --stdin]`: Enforces Chris Beams' 50/72
   imperative commit rules via `committed` plus personal-path and emoji hygiene.
 - `./skills/technical-writing/scripts/tw-lint pr [--title <str>] [--body-file <path> | --stdin]`: Validates imperative
   change-request and pull-request titles (`<= 72` chars), `## Summary` and `## Verification`, unwrapped web prose
-  (`MD013` disabled), atomic leaf bullets (`tw-atomic-bullets`), and scannable sentence limits (`SentenceLength` and
+  (`MD013` off), atomic leaf bullets (`tw-atomic-bullets`), and scannable sentence limits (`SentenceLength` and
   `EmbeddedListCommas` promoted to `error`).
 - `./skills/technical-writing/scripts/tw-lint setup [--force]`: Installs `markdownlint-cli2`, `yaml`, and `ajv` and
   syncs the offline Vale `Google` style package.
@@ -52,30 +52,34 @@ make setup
 
 ## CLI flags and environment variables
 
-- `bin/skills` flags: `--skill <list>`, `--all`, `--dir <path>`, `--force`, `--link`, `-h` / `--help`.
-- `tw-lint docs` flags: `--config <path>` (explicit `.tw-lint.yaml`), `--vocab <path>` (repeatable proper-noun list),
-  `--exclude <glob>` (repeatable path exclusion), `--strict` (reports suggestion- and warning-level Vale heuristics).
-- Environment variables: Standard OS path variables (`HOME`, `XDG_DATA_HOME`, `TMPDIR`) plus internal `tw-lint` child
-  overrides (`TW_LINT_MD_OVERRIDES`, `TW_LINT_ALLOW_BOLD_FIRST_COL`, `TW_LINT_VERBATIM_PREFIXES`).
+- **Installer flags** (`bin/skills`): `--skill <list>`, `--all`, `--dir <path>`, `--force`, `--link`, `-h` and `--help`.
+- **Documentation linter flags** (`tw-lint docs`): `--config <path>` (explicit `.tw-lint.yaml`), `--vocab <path>`
+  (repeatable proper-noun list), `--exclude <glob>` (repeatable path exclusion), and `--strict` (reports
+  suggestion-level and warning-level Vale prose heuristics).
+- **Environment variables**: Standard OS path variables (`HOME`, `XDG_DATA_HOME`, `TMPDIR`) plus internal `tw-lint`
+  child overrides (`TW_LINT_MD_OVERRIDES`, `TW_LINT_ALLOW_BOLD_FIRST_COL`, `TW_LINT_VERBATIM_PREFIXES`).
 
 ## Architecture and modular layout
 
-- `bin/skills`: Multi-skill discovery, viewer, atomic copy/backup installer, symlink installer, and uninstaller.
-- `skills/technical-writing/`:
+- **Cross-agent installer** (`bin/skills`): Multi-skill discovery, viewer, staged-copy and backup installer, symlink
+  installer, and uninstaller.
+- **Technical writing skill** (`skills/technical-writing/`):
   - `SKILL.md`: Concise playbook defining Author, Audit, and Commit and change request modes, progressive Diátaxis user
-    on-ramp rules, skill precedence over generic language doc skills, and conditional 1-level reference triggers.
-  - `references/style-guide.md`: Diátaxis + progressive disclosure splitting, 4-tier Explanation flow, Dual
-    Representation, Non-Accretion, information density, and Google + Butterick typography rules.
+    on-ramp rules, precedence over language documentation skills, and conditional 1-level reference triggers.
+  - `references/style-guide.md`: Diátaxis and progressive-disclosure splitting, 4-tier Explanation flow, Dual
+    Representation, Non-Accretion, information density, and Google and Butterick typography rules.
   - `references/surfaces.md`: Audience and structural rules for single-file and multi-doc `README.md` and `docs/`
     layouts, `CONTRIBUTING.md`, `AGENTS.md`, `.agents/rules/*.md`, `SKILL.md`, `llms.txt`, PRs, issues, comments, and
     Chris Beams commits.
   - `references/overrides-and-sync.md`: Optional `.tw-lint.yaml` schema, `[OVERRIDE]` and `[WAIVE]` verbatim quote
-    conventions, and single- or multi-document code-to-doc parity separation.
-  - `scripts/tw-lint` and `assets/`: Off-the-shelf `vale`, `markdownlint-cli2` (`ast-typography-and-blocks.cjs` + `ajv`
-    schemas), `lychee`, and `committed` configurations.
-- `tests/`: `run_tests.sh` plus `fixtures/valid/`, `fixtures/valid-messages/`, and `fixtures/invalid/`.
-- `.github/`: `workflows/ci.yml` (`lint`, Linux/macOS `test` matrix, `ci-gatekeeper`), `workflows/security.yml`
-  (`npm-audit` and `CodeQL`), `dependabot.yml`, `PULL_REQUEST_TEMPLATE.md`, and `ISSUE_TEMPLATE/*.yml`.
+    conventions, and single-document or multi-document code-to-doc parity separation.
+  - `scripts/tw-lint` and `assets/`: Off-the-shelf `vale`, `markdownlint-cli2` (`ast-typography-and-blocks.cjs` and
+    `ajv` schemas), `lychee`, and `committed` configurations.
+- **Verification suite** (`tests/`): `run_tests.sh` plus `fixtures/valid/`, `fixtures/valid-messages/`, and
+  `fixtures/invalid/`.
+- **Repository automation** (`.github/`): `workflows/ci.yml` (`lint`, Linux and macOS `test` matrix, and
+  `ci-gatekeeper`), `workflows/security.yml` (`npm-audit` and `CodeQL`), `dependabot.yml`, `PULL_REQUEST_TEMPLATE.md`,
+  and `ISSUE_TEMPLATE/*.yml`.
 
 ## Key design invariants
 

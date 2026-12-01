@@ -78,8 +78,7 @@ jobs:
           test ! -e "$HOME/.agents/skills/technical-writing"
           test ! -e "$HOME/.gemini/config/skills/technical-writing"
 
-  # CI Gatekeeper Aggregator Job
-  # Acts as the single required status check for branch protection rules.
+  # Aggregate lint and test results into a single branch-protection check.
   ci-gatekeeper:
     name: CI Gatekeeper
     runs-on: ubuntu-latest

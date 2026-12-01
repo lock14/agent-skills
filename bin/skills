@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Discover, inspect, install, and uninstall portable Agent Skills from skills/*/.
+# Discover, inspect, install, and uninstall Agent Skills from skills/*/.
 
 set -euo pipefail
 
@@ -132,7 +132,8 @@ resolve_dest_root() {
     cursor) printf '%s/.cursor/skills\n' "$home_dir" ;;
     gemini) printf '%s/.gemini/skills\n' "$home_dir" ;;
     *)
-      echo "error: unknown agent target '$target' (choose agents, antigravity, claude, codex, cursor, gemini, or pass --dir)" >&2
+      echo "error: unknown agent target '$target'" \
+        "(choose agents, antigravity, claude, codex, cursor, gemini, or pass --dir)" >&2
       return 1
       ;;
   esac

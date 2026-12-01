@@ -1,5 +1,7 @@
 # Security policy
 
+This policy defines supported branches and private vulnerability disclosure procedures for `agent-skills`.
+
 ## Supported versions
 
 Maintainers provide security updates for the following versions of `agent-skills`:
@@ -15,8 +17,9 @@ If you discover a security vulnerability in `agent-skills`, such as command inje
 or backup handling in `bin/skills`, or dependency vulnerabilities, report it privately using these steps:
 
 1. Never report security vulnerabilities through public GitHub issues or pull requests.
-2. Submit a report via [GitHub Private Vulnerability Reporting](https://github.com/lock14/agent-skills/security/advisories/new)
-   on this repository.
+2. Submit a report via
+   [GitHub Private Vulnerability Reporting](https://github.com/lock14/agent-skills/security/advisories/new) on this
+   repository.
 3. If private vulnerability reporting is unavailable, contact the maintainer directly through GitHub profile channels.
 
 ### What to include in your report
